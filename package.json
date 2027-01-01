@@ -1,0 +1,15 @@
+{
+  "name": "sala-rpg",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "montar": "node monta.mjs",
+    "conferir": "node testes/confere.mjs",
+    "regras": "node regras/gera.mjs && node regras/testa.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "meshoptimizer": "1.3.0",
+    "three": "0.170.0"
+  }
+}

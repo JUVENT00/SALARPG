@@ -1,0 +1,12 @@
+node_modules/
+out/
+*.log
+__pycache__/
+# o que a oficina gera pelo caminho (dá pra refazer)
+oficina/build/
+oficina/tex/
+oficina/out/
+oficina/out_sala/
+oficina/prev/
+# emulador do Firebase, só pra testar as regras
+emul/

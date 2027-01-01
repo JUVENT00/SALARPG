@@ -1,0 +1,27 @@
+# Oficina
+
+Aqui ficam os escultores: programas em Python que fazem o lobo, a roupa, a sala e a luz. Nada disso roda no celular. O site só usa o resultado, que já está em `assets/`.
+
+Testado no Python 3.13, com `numpy numba scipy pillow trimesh embreex scikit-image fast-simplification bpy`, mais o Node pra empacotar.
+
+## Ordem pra refazer tudo do zero
+
+| Passo | Comando (dentro de `oficina/`) | O que sai |
+| --- | --- | --- |
+| 1 | `python3 tools/baixa.py` | texturas e objetos CC0 do Poly Haven, em `tex/` |
+| 2 | `python3 tools/lobo_cabeca.py 0.1` e `python3 tools/pelo.py 60000` | cabeça e pelo do rosto |
+| 3 | `python3 tools/lobo_corpo.py 0.2` e `python3 tools/pelo_maos.py` | corpo, mãos, garras e pelo do braço |
+| 4 | `python3 tools/roupa.py mangas,capa,gola` | pano caindo de verdade em cima do corpo (uns 3 minutos) |
+| 5 | `python3 tools/vestir.py` e `python3 tools/couro.py` | costura, remendo, fivela, broche, cadarço |
+| 6 | `python3 tools/texturas.py` e `python3 tools/iris.py` | texturas do lobo |
+| 7 | `python3 tools/motivos.py`, `cadeira.py`, `sala_monta.py`, `texsala.py` | cadeiras entalhadas e a sala |
+| 8 | `python3 tools/exporta_lobo.py` | o lobo pronto, em `out/` |
+| 9 | `python3 tools/luz.py 1.2` e `python3 tools/exporta_sala.py` | luz e sombra da sala, em `out_sala/` |
+| 10 | `python3 tools/leves.py` | texturas menores pra celular simples |
+| 11 | na raiz: `node empacota.mjs oficina/out_sala sala`, `node empacota.mjs oficina/out lobo`, `node monta.mjs` | arquivos finais em `assets/` e `js/` |
+
+Se mexer só no rosto: passos 2, 8, 10 e 11. Se mexer só na sala: 7, 9, 10 e 11.
+
+## Esqueleto
+
+São 16 ossos, na mesma ordem pra todo bicho: raiz, peito, pescoço, cabeça, orelha esquerda, orelha direita, 5 dedos da mão esquerda e 5 da direita. Quem dá vida a eles é o `src/vida.js`. Bicho novo que usar essa ordem já respira, pisca, olha e batuca o dedo sem código novo.
