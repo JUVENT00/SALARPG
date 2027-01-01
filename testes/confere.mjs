@@ -10,6 +10,7 @@ const novo = async (o = {}) => { const c = await b.newContext({ viewport: { widt
 const pronto = p => p.waitForFunction(() => document.body.dataset.pronto === '1' || document.body.dataset.fase === 'erro', null, { timeout: 120000 });
 { const p = await novo(); const t0 = Date.now(); await p.goto(U + 'index.html?q=baixa'); const etapas = new Set(); const iv = setInterval(async () => { try { etapas.add(await p.textContent('#etapa')); } catch (e) { } }, 60); await pronto(p); clearInterval(iv); diz('abre sem erro', (await p.getAttribute('body', 'data-fase')) === 'dentro', ((Date.now() - t0) / 1000).toFixed(1) + 's ' + [...etapas].join(' | '));
   const total = pedidos.reduce((a, x) => a + x[2], 0); diz('nenhum arquivo faltando', !pedidos.some(x => x[1] === 404 && !/favicon/.test(x[0])), (total / 1e6).toFixed(1) + ' MB na baixa');
+  await p.waitForTimeout(3500); diz('a cortina abre no tempo certo mesmo lento', (await p.evaluate(() => sala.rev.fim.uniforms.ent.value)) === 1);
   const q0 = await p.evaluate(() => sala.r.info.render.frame); await p.waitForTimeout(6000); const q1 = await p.evaluate(() => sala.r.info.render.frame); diz('quadros andando', q1 > q0 + 6, `${q1 - q0} passadas em 6s no processador, sem placa de vídeo`);
   const ant = await p.evaluate(() => sala.vida.s.ey.join()); await p.waitForTimeout(1500); diz('lobo se mexe', (await p.evaluate(() => sala.vida.s.ey.join())) !== ant);
   // arrasta com um dedo
