@@ -1,0 +1,6 @@
+// enxuga o bicho por regiao (cabeca, mao, tronco, perna), travando as emendas entre elas
+import fs from 'node:fs'; import { MeshoptSimplifier as S } from '/home/claude/salarpg/node_modules/meshoptimizer/meshopt_simplifier.js';
+await S.ready; const d = process.argv[2], J = JSON.parse(fs.readFileSync(d + '/r.json')), f32 = f => new Float32Array(Uint8Array.from(fs.readFileSync(d + f)).buffer), u32 = f => new Uint32Array(Uint8Array.from(fs.readFileSync(d + f)).buffer);
+const P = f32('/p.bin'), N = f32('/n.bin'), I = u32('/i.bin'), dono = new Int8Array(P.length / 3).fill(-1), trava = new Uint8Array(P.length / 3); for (const r of J) for (let k = r.i0; k < r.i0 + r.ni; k++) { const v = I[k]; if (dono[v] < 0) dono[v] = r.k; else if (dono[v] !== r.k) trava[v] = 1; }
+const out = [], novo = []; let o = 0; for (const r of J) { const idx = I.slice(r.i0, r.i0 + r.ni); let q = idx, e = 0; if (r.alvo * 3 < r.ni) { [q, e] = S.simplifyWithAttributes(idx, P, 3, N, 3, [r.pn, r.pn, r.pn], trava, r.alvo * 3, r.erro, ['ErrorAbsolute', 'Prune']); } out.push(Buffer.from(Uint32Array.from(q).buffer)); novo.push({ k: r.k, i0: o, ni: q.length, e }); o += q.length; }
+fs.writeFileSync(d + '/i2.bin', Buffer.concat(out)); fs.writeFileSync(d + '/r2.json', JSON.stringify(novo));

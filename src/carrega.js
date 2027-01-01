@@ -22,6 +22,7 @@ export async function malha(url) {
     const T = TIPO[f.t], st = f.n * T.BYTES_PER_ELEMENT, u = new Uint8Array(q * st);
     MeshoptDecoder.decodeVertexBuffer(u, q, st, b.subarray(base + f.o, base + f.o + f.b)); out[k] = new T(u.buffer);
   }
+  if (cab.sombra && cab.sombra.b) out.sombra = b.slice(base + cab.sombra.o, base + cab.sombra.o + cab.sombra.b);
   if (cab.idx) { const u = new Uint8Array(cab.i * 4); MeshoptDecoder.decodeIndexBuffer(u, cab.i, 4, b.subarray(base + cab.idx.o, base + cab.idx.o + cab.idx.b)); out.idx = new Uint32Array(u.buffer); }
   return { cab, ...out };
 }
@@ -34,8 +35,8 @@ async function abre(b, url) {
 // Uma figura de cada vez: abrir as 54 juntas estoura a memória de celular simples.
 let fila = Promise.resolve();
 /** baixa `n` texturas e empilha numa só (tam x tam), já solta cada uma depois de copiar */
-export async function camadas(nomes, tam, aniso) {
-  if (tam <= 512) nomes = nomes.map(n => 'p/' + n);
+export async function camadas(nomes, tam, aniso, inteiro) {
+  if (tam <= 512 && !inteiro) nomes = nomes.map(n => 'p/' + n);
   const d = new Uint8Array(tam * tam * 4 * nomes.length);
   await Promise.all(nomes.map(async (nome, i) => { const b = await bytes(nome); const vez = fila.then(async () => { const im = await abre(b, nome); d.set(pixels(im, tam, tam), i * tam * tam * 4); im.close && im.close(); }); fila = vez.catch(() => {}); await vez; }));
   const t = new THREE.DataArrayTexture(d, tam, tam, nomes.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t;

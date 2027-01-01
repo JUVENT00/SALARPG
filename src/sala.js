@@ -21,7 +21,7 @@ vec3 acende(vec3 P,vec3 Ng,vec3 N,vec3 V,vec3 e,vec3 alb,float rug,float metal,f
 const MALHA_V = COMUM + `uniform vec3 uMin,uExt; uniform vec2 uUmin,uUext; uniform mat4 viewMatrix,projectionMatrix;
 in vec4 pos,nor,cor,l0,l1,l2,l3; in vec2 uv; out vec3 vP,vN; out vec2 vU; out vec4 vC,v0,v1,v2,v3; flat out float vCam;
 void main(){ vP=uMin+pos.xyz*uExt; vN=nor.xyz; vU=uUmin+uv*uUext; vC=cor; v0=l0;v1=l1;v2=l2;v3=l3; vCam=floor(nor.w*127.+.5); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const TBN = `vec3 relevo(vec3 N,vec3 P,vec2 U,vec2 n2,float f){ vec3 dx=dFdx(P),dy=dFdy(P); vec2 ux=dFdx(U),uy=dFdy(U); vec3 c1=cross(dy,N),c2=cross(N,dx); vec3 T=c1*ux.x+c2*uy.x,B=c1*ux.y+c2*uy.y; float q=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14)); return normalize(T*q*n2.x*f+B*q*n2.y*f+N*max(.3,sqrt(s01(1.-dot(n2,n2))))); }`;
+export const TBN = `vec3 relevo(vec3 N,vec3 P,vec2 U,vec2 n2,float f){ vec3 dx=dFdx(P),dy=dFdy(P); vec2 ux=dFdx(U),uy=dFdy(U); vec3 c1=cross(dy,N),c2=cross(N,dx); vec3 T=c1*ux.x+c2*uy.x,B=c1*ux.y+c2*uy.y; float q=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14)); return normalize(T*q*n2.x*f+B*q*n2.y*f+N*max(.3,sqrt(s01(1.-dot(n2,n2))))); }`;
 const MALHA_F = COMUM + LUZES + LUZ_SALA + TBN + /* glsl */`
 uniform sampler2DArray uCor,uNr; in vec3 vP,vN; in vec2 vU; in vec4 vC,v0,v1,v2,v3; flat in float vCam; out vec4 sai;
 void main(){
@@ -36,7 +36,7 @@ void main(){
   if(brasa>0.){ float q=sin(uT*1.3+vP.x*31.+sin(vP.z*23.+uT*.7)*2.)*.5+.5; float b=brasa*(.45+.75*q*q)*(.30+1.25*smoothstep(1.35,.45,t.g)); c+=vec3(1.,.20+.22*b,.02+.05*b*b)*b*b*5.5; }
   sai=vec4(min(c,vec3(30.)),1.);
 }`;
-const PLANO_V = COMUM + `uniform mat4 viewMatrix,projectionMatrix; in vec3 position,normal,color; in vec2 uv,uv1; in float cam; out vec3 vP,vN,vK; out vec2 vU,vL; flat out float vCam; void main(){ vP=position; vN=normal; vK=color; vU=uv; vL=uv1; vCam=cam; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
+export const PLANO_V = COMUM + `uniform mat4 viewMatrix,projectionMatrix; in vec3 position,normal,color; in vec2 uv,uv1; in float cam; out vec3 vP,vN,vK; out vec2 vU,vL; flat out float vCam; void main(){ vP=position; vN=normal; vK=color; vU=uv; vL=uv1; vCam=cam; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
 const planoF = tampo => COMUM + LUZES + LUZ_SALA + TBN + /* glsl */`
 uniform sampler2DArray uLm; ${tampo ? 'uniform sampler2D uTc,uTn;' : 'uniform sampler2DArray uCor,uNr;'} in vec3 vP,vN,vK; in vec2 vU,vL; flat in float vCam; out vec4 sai;
 void main(){
@@ -48,7 +48,7 @@ void main(){
   sai=vec4(alb*l+esp+env,1.);
 }`;
 // janela: noite de chuva do lado de fora
-const JAN_F = COMUM + /* glsl */`
+export const JAN_F = COMUM + /* glsl */`
 uniform float uT,uRaio; uniform vec3 uCam; in vec3 vP; in vec2 vU; out vec4 sai;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*n2(p);p=p*2.03+7.1;a*=.5;}return r;}

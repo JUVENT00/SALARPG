@@ -1,0 +1,8 @@
+// Espreme um bicho pronto (pasta com nome.json e s_*.bin) num arquivo só. uso: node empacota_bicho.mjs <pasta> <nome> <saida.bin>
+import fs from 'node:fs'; import path from 'node:path'; import { MeshoptEncoder as M } from 'meshoptimizer'; await M.ready;
+const TAM = { uint8: 1, int8: 1, uint16: 2, int16: 2 }, [, , R, N, S] = process.argv, le = f => Uint8Array.from(fs.readFileSync(path.join(R, f))), m = JSON.parse(fs.readFileSync(path.join(R, N + '.json'))).solido;
+let idx = new Uint32Array(le('s_idx.bin').buffer); const [mapa, k] = (() => { const c = Uint32Array.from(idx), [r] = M.reorderMesh(c, true, false); idx = c; return [r, c.reduce((a, x) => Math.max(a, x), 0) + 1]; })();
+const partes = [], fl = {}; let o = 0;
+for (const [nome, f] of Object.entries(m.fluxos)) { const st = f.n * TAM[f.t], a = le(`s_${nome}.bin`), b = new Uint8Array(k * st); for (let v = 0; v < m.v; v++) if (mapa[v] !== 0xffffffff) b.set(a.subarray(v * st, v * st + st), mapa[v] * st); const e = M.encodeVertexBuffer(b, k, st); partes.push(Buffer.from(e)); fl[nome] = { ...f, o, b: e.length }; o += e.length; }
+const e = M.encodeIndexBuffer(new Uint8Array(idx.buffer), idx.length, 4); partes.push(Buffer.from(e)); const ix = { o, b: e.length }; o += e.length; const s = Buffer.from(le('sombra.bin')); partes.push(s); const { fluxos, ...resto } = m;
+const j = Buffer.from(JSON.stringify({ ...resto, v: k, i: idx.length, fluxos: fl, idx: ix, sombra: { ...m.sombra, o, b: s.length } })), pad = (4 - j.length % 4) % 4, h = Buffer.alloc(8); h.writeUInt32LE(0x4d455341, 0); h.writeUInt32LE(j.length + pad, 4); fs.writeFileSync(S, Buffer.concat([h, j, Buffer.alloc(pad, 32), ...partes])); console.log(path.basename(S), (fs.statSync(S).size / 1024 | 0) + ' KB', k, 'v', idx.length / 3, 't');

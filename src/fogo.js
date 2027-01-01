@@ -2,16 +2,16 @@
 import * as THREE from 'three';
 import { COMUM } from './glsl.js';
 const G = THREE.GLSL3;
-const RUIDO = /* glsl */`
+export const RUIDO = /* glsl */`
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.53,r=0.;for(int i=0;i<4;i++){r+=a*n2(p);p=mat2(1.62,1.18,-1.18,1.62)*p+5.3;a*=.5;}return r;}
 `;
 // cartaz que gira só em pé: a chama não deita quando a câmera olha de cima
-const CARTAZ_V = COMUM + /* glsl */`
+export const CARTAZ_V = COMUM + /* glsl */`
 uniform mat4 viewMatrix,projectionMatrix; uniform vec3 uCam; in vec2 canto; in vec3 pe; in vec3 tam; out vec2 q; flat out float sd;
 void main(){ vec3 d=uCam-pe; vec3 x=normalize(vec3(d.z,0.,-d.x)); vec3 f=normalize(vec3(d.x,0.,d.z)); float in_=clamp(d.y/max(.05,length(d.xz)),-.9,.9);
   vec3 P=pe+x*canto.x*tam.x*.5+vec3(0.,canto.y*tam.y,0.)-f*(canto.y*tam.y*in_*.30); q=canto; sd=tam.z; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
-const LABAREDA_F = COMUM + RUIDO + /* glsl */`
+export const LABAREDA_F = COMUM + RUIDO + /* glsl */`
 uniform float uT; uniform vec2 uF; in vec2 q; flat in float sd; out vec4 sai;
 void main(){
   float y=q.y,t=uT*1.05+sd*7.; vec2 p=q; 
@@ -39,19 +39,19 @@ void main(){
   float r=length(vec2(q.x*.5,(q.y-.45)*1.2)); c+=vec3(1.,.48,.14)*exp(-r*r*16.)*.30*smoothstep(1.,.5,abs(q.x))*smoothstep(.0,.15,q.y)*smoothstep(1.,.8,q.y);
   sai=vec4(c*v.w,1.);
 }`;
-const FAISCA_V = COMUM + /* glsl */`
+export const FAISCA_V = COMUM + /* glsl */`
 uniform mat4 viewMatrix,projectionMatrix; uniform float uT,uEsc; in vec4 s; out float br; out float ve;
 void main(){ float per=1.5+s.x*2.6; float k=uT/per+s.y*9.; float n=floor(k),f=fract(k); float a=h11(n*1.7+s.z*91.),b=h11(n*3.1+s.w*57.),c=h11(n*5.3+s.x*33.);
   vec3 P=vec3((a-.5)*.52,.20+f*(.55+.75*b),-3.88+(c-.5)*.20); P.x+=sin(f*7.+a*20.)*.05*f+sin(f*17.+b*20.)*.018; P.z+=sin(f*9.+c*20.)*.04*f+f*f*(b-.6)*.22;
   br=smoothstep(0.,.06,f)*pow(1.-f,1.4)*(.55+.45*sin(uT*31.*(.6+a)+b*40.))*step(.30,h11(n*7.7+s.w*13.)); ve=a; vec4 q=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*q; gl_PointSize=max(1.4,uEsc*(.0035+.0045*c)/-q.z); }`;
-const FAISCA_F = COMUM + `in float br; in float ve; out vec4 sai; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=smoothstep(1.,.1,d); sai=vec4(mix(vec3(1.,.22,.03),vec3(1.,.62,.22),br)*k*br*16.,1.); }`;
+export const FAISCA_F = COMUM + `in float br; in float ve; out vec4 sai; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=smoothstep(1.,.1,d); sai=vec4(mix(vec3(1.,.22,.03),vec3(1.,.62,.22),br)*k*br*16.,1.); }`;
 // poeira: só aparece onde a luz pega
 const POEIRA_V = COMUM + /* glsl */`
 uniform mat4 viewMatrix,projectionMatrix; uniform float uT,uEsc; uniform vec3 uVp[2]; uniform vec3 uCam; in vec4 s; out vec3 co;
 void main(){ vec3 P=vec3(-1.5+2.1*s.x,.80+.95*fract(s.y+uT*.0035*(s.w-.35)),-2.0+3.0*s.z); P+=vec3(sin(uT*.21+s.w*40.),sin(uT*.17+s.x*50.)*.6,cos(uT*.19+s.y*60.))*.075;
   vec3 l=vec3(0.); for(int i=0;i<2;i++){ vec3 d=uVp[i]-P; float r=dot(d,d); l+=vec3(1.,.57,.225)*.020/(r+.006); } vec3 d=vec3(0.,.55,-3.8)-P; l+=vec3(1.,.43,.145)*.42/dot(d,d); d=vec3(-2.97,1.8,.85)-P; l+=vec3(.36,.52,1.)*.05/dot(d,d);
   vec4 q=viewMatrix*vec4(P,1.); float z=-q.z; float tam=uEsc*(.0009+.0014*s.w*s.w)/z; float g=max(tam,1.5); co=l*(.30+.70*sin(uT*.6*(.4+s.x)+s.z*50.)*sin(uT*.6*(.4+s.x)+s.z*50.))*min(1.,tam*tam/(g*g)*2.2)*smoothstep(.12,.45,z)*.55; gl_PointSize=min(g,9.); gl_Position=projectionMatrix*q; }`;
-const POEIRA_F = COMUM + `in vec3 co; out vec4 sai; void main(){ float d=length(gl_PointCoord-.5)*2.; sai=vec4(co*smoothstep(1.,.0,d),1.); }`;
+export const POEIRA_F = COMUM + `in vec3 co; out vec4 sai; void main(){ float d=length(gl_PointCoord-.5)*2.; sai=vec4(co*smoothstep(1.,.0,d),1.); }`;
 // pelo solto: larga do pescoço ou do braço, desce rodando e some na mesa
 const SOLTO_V = COMUM + /* glsl */`
 uniform mat4 viewMatrix,projectionMatrix; uniform float uT,uPx; uniform vec3 uCam; uniform vec3 uVp[2]; in vec2 k; in vec4 s; out vec4 co;

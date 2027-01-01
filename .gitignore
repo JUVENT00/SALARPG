@@ -10,3 +10,6 @@ oficina/out_sala/
 oficina/prev/
 # emulador do Firebase, só pra testar as regras
 emul/
+
+# página só de tirar foto de teste
+teste.html
