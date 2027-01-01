@@ -33,14 +33,18 @@ export const SONS = {
   fogo: sr => { const d = 9, n = sr * d, o = new Float32Array(n); let b = 0, h = 0; const e = sr * .5 | 0, r = new Float32Array(n + e); for (let i = 0; i < n + e; i++) { const w = Math.random() * 2 - 1; b += (w - b) * .012; h += (w - h) * .35; r[i] = b * .55 * (1 + .35 * Math.sin(i / sr * PI2 * 2 / d * 3)) + (w - h) * .010; } for (let i = 0; i < n; i++) o[i] = i < e ? r[i] * (i / e) + r[n + i] * (1 - i / e) : r[i];
     const estalo = (t, g) => { const f = 900 + Math.random() ** 2 * 4200, R = new Res(f, f * .5, 9), q = .0006 + Math.random() * .0028; for (let i = 0; i < sr * .03; i++) { const y = R.vai((Math.random() * 2 - 1) * Math.exp(-i / sr / q), sr); o[((t * sr | 0) + i) % n] += y * g; } }; for (let t = 0; t < d; t += -Math.log(1 - Math.random()) * .19) { const g = .05 + .5 * Math.random() ** 5; estalo(t, g); if (g > .22) for (let k = 0, u = t; k < 2 + Math.random() * 5; k++) estalo((u += .004 + Math.random() * .03) % d, g * (.3 + Math.random() * .5)); } let p = 0; for (const x of o) p = Math.max(p, Math.abs(x)); for (let i = 0; i < n; i++) o[i] *= .5 / p; return o; },
 };
+const TAXA = 44100;
 /** a caixa de som da página. Só nasce depois do primeiro toque, senão o navegador não deixa */
 export class Som {
-  constructor(ligado) { this.ligado = ligado; this.c = null; this.b = {}; this.abafa = 1; }
+  constructor(ligado) { this.ligado = ligado; this.c = null; this.b = {}; this.d = {}; this.abafa = 1; }
+  /** calcula os sons um por um com a página já aberta, pra não engasgar o primeiro toque */
+  prepara() { const n = Object.keys(SONS).find(k => !this.d[k]); if (!n) return; this.onda(n); setTimeout(() => this.prepara(), 140); }
+  onda(n) { return this.d[n] || (this.d[n] = SONS[n](TAXA)); }
   acorda() { if (!this.ligado) return; if (this.c) { if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { const c = this.c = new AC({ latencyHint: 'interactive' }); this.m = c.createGain(); this.m.gain.value = .9; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; this.m.connect(comp).connect(c.destination); this.eco = c.createConvolver(); this.eco.buffer = this.sala(); const g = c.createGain(); g.gain.value = .26; this.eco.connect(g).connect(comp); this.gf = c.createGain(); this.gf.gain.value = 0; this.gf.connect(this.m);
-      const nomes = Object.keys(SONS), proximo = () => { const n = nomes.shift(); if (!n) return; this.buf(n); if (n === 'fogo') this.acende(); setTimeout(proximo, 60); }; nomes.unshift(nomes.pop()); setTimeout(proximo, 300); document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.ligado) c.resume(); }); } catch (e) { this.c = null; } }
+      setTimeout(() => this.acende(), 250); document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.ligado) c.resume(); }); } catch (e) { this.c = null; } }
   sala() { const c = this.c, n = c.sampleRate * .55 | 0, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * (.55 - .4 * i / n); d[i] = l * Math.exp(-i / n * 6.2); } } return b; }
-  buf(n) { if (!this.b[n]) { const d = SONS[n](this.c.sampleRate), b = this.c.createBuffer(1, d.length, this.c.sampleRate); b.copyToChannel(d, 0); this.b[n] = b; } return this.b[n]; }
+  buf(n) { if (!this.b[n]) { const d = this.onda(n), b = this.c.createBuffer(1, d.length, TAXA); b.copyToChannel(d, 0); this.b[n] = b; } return this.b[n]; }
   toca(nome, vol = 1) { if (!this.ligado || !this.c || !SONS[nome]) return; try { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.buf(nome); s.playbackRate.value = .96 + Math.random() * .08; g.gain.value = vol; s.connect(g); g.connect(this.m); g.connect(this.eco); s.start(); this.ult = [s, g]; s.onended = () => { if (this.ult && this.ult[0] === s) this.ult = null; }; } catch (e) { /* segue mudo */ } }
   /** corta o som que tá tocando, quando ele começa a falar por cima */
   cala() { if (this.ult && this.c) { this.ult[1].gain.setTargetAtTime(0, this.c.currentTime, .05); this.ult = null; } }
