@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<title>O Lobo</title>
+<meta name="description" content="Um lobo de capa verde sentado na taverna. Encosta nele, fala com ele, e ele responde.">
+<meta name="theme-color" content="#0b0705">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="O Lobo">
+<meta property="og:description" content="Encosta nele, fala com ele, e ele responde.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://juvent00.github.io/SALARPG/lobo.html">
+<meta property="og:image" content="https://juvent00.github.io/SALARPG/capa-lobo.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 4-9 .6 2 1.400 3 2.600 3.600C14 10 14 6 16 2z' fill='%23ff8a2a'/%3E%3Cpath d='M16 14c.6 3 4 4.600 4 8a4 4 0 0 1-8 0c0-3 3-4.600 4-8z' fill='%23ffe2a0'/%3E%3C/svg%3E">
+<link rel="preload" href="letras/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css?v=a3be1c32">
+<link rel="stylesheet" href="conversa.css?v=368aea26">
+</head>
+<body data-fase="espera" data-modo="solto" data-bispo="sem">
+<canvas id="tela" tabindex="0" aria-label="Lobo de capa verde sentado na taverna, olhando pra você. Dá pra encostar nele."></canvas>
+
+<button type="button" id="estado" aria-controls="ponte" aria-expanded="false"><svg viewBox="0 0 26 44" aria-hidden="true"><path class="fora" d="M13 0c1 9 9 17 9 28 0 9-4 16-9 16s-9-7-9-16C4 17 12 9 13 0z"/><path class="dentro" d="M13 14c.6 6 5 10 5 17 0 7-2 12-5 12s-5-5-5-12c0-7 4.400-11 5-17z"/></svg><span>Cabeça vazia</span></button>
+
+<div id="cantos">
+  <button type="button" id="som" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="onda" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="risco" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <button type="button" id="cheia" aria-label="Tela cheia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/></svg></button>
+  <button type="button" id="engrenagem" aria-label="Ajustes" aria-expanded="false" aria-controls="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</div>
+
+<section id="ajustes" aria-label="Ajustes" hidden>
+  <h2>Voz</h2>
+  <label class="corda" for="grossa"><span>Grossa</span><input type="range" id="grossa" min="0.1" max="1.3" step="0.05" aria-label="Altura da voz"><span>Fina</span></label>
+  <label class="chave" for="solto"><input type="checkbox" id="solto"><i aria-hidden="true"></i><span>Ouvir de novo sozinho depois que ele responde</span></label>
+  <h2>Qualidade</h2>
+  <div class="niveis" role="group" aria-label="Qualidade">
+    <button type="button" data-nivel="alta">Alta</button>
+    <button type="button" data-nivel="media">Média</button>
+    <button type="button" data-nivel="baixa">Baixa</button>
+  </div>
+  <p>Se travar, baixa um degrau. Trocar recarrega a página.</p>
+  <p id="fps" aria-live="off"></p>
+</section>
+
+<section id="ponte" aria-label="Cabeça do lobo" hidden>
+  <h2></h2>
+  <p class="explica"></p>
+  <form id="cola"><label for="link">Link que o Bispo mandou no Telegram</label><div><input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cola aqui"><button type="submit">Ligar</button></div></form>
+  <div class="acoes"><a id="nochrome" hidden>Abrir no Chrome</a><button type="button" id="chama" hidden>Chamar de novo</button><button type="button" id="desliga" hidden>Desligar deste aparelho</button></div>
+  <p class="nota" role="status"></p>
+</section>
+
+<div id="falas">
+  <p id="voce"></p>
+  <p id="lobo" aria-live="polite"><span class="dito"></span><span class="falta"></span></p>
+</div>
+
+<div id="comandos">
+  <button type="button" id="teclado" aria-label="Escrever pro lobo" aria-expanded="false" aria-controls="escreve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L9 18l-4 1zM14 7l3 3"/></svg></button>
+  <button type="button" id="mic" aria-label="Falar com o lobo"><svg class="selo" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="g1" cx=".38" cy=".30" r=".85"><stop offset="0" stop-color="#e2582c"/><stop offset=".45" stop-color="#a92a14"/><stop offset="1" stop-color="#4d0d08"/></radialGradient><radialGradient id="g2" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="#8f2110"/><stop offset=".8" stop-color="#b23418"/><stop offset="1" stop-color="#6f160b"/></radialGradient><radialGradient id="g3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd590" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a2a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a10" stop-opacity="0"/></radialGradient></defs><path class="cera" fill="url(#g1)" d="M59 6c9-2 15 4 23 7s18 3 23 12-1 16 3 24 9 15 6 25-13 11-18 18-6 17-16 20-16-4-25-3-16 9-26 5-10-14-16-20S-1 82 3 71s4-15 5-24-2-19 7-25 16-3 24-6 12-8 20-10z"/><circle cx="60" cy="60" r="38" fill="url(#g2)"/><circle class="brasa" cx="60" cy="60" r="40" fill="url(#g3)"/><path d="M26 47a36 36 0 0 1 48-20" fill="none" stroke="#ffb98a" stroke-opacity=".5" stroke-width="2.200" stroke-linecap="round"/><circle cx="60" cy="60" r="38" fill="none" stroke="#3b0905" stroke-opacity=".55" stroke-width="2"/></svg><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><g class="fala"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></g><rect class="para" x="7" y="7" width="10" height="10" rx="1.600"/></svg></button>
+  <span class="contrapeso" aria-hidden="true"></span>
+</div>
+<form id="escreve" hidden><input id="texto" type="text" autocomplete="off" enterkeyhint="send" maxlength="400" placeholder="Escreve pro lobo" aria-label="Escreve pro lobo"><button type="submit" aria-label="Mandar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg></button></form>
+
+<div id="espera">
+  <h1>O Lobo</h1>
+  <div id="pavio" role="progressbar" aria-label="Carregando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 26 44" aria-hidden="true"><path d="M13 0c1 9 9 17 9 28 0 9-4 16-9 16s-9-7-9-16C4 17 12 9 13 0z" fill="#ff8f2e"/><path d="M13 14c.6 6 5 10 5 17 0 7-2 12-5 12s-5-5-5-12c0-7 4.400-11 5-17z" fill="#fff0c8"/></svg></div>
+  <p id="etapa" aria-live="polite">Pondo lenha na lareira</p>
+</div>
+
+<div id="desvio" hidden>
+  <h2>Abre no Chrome pra ele te ouvir</h2>
+  <p>Aqui dentro não tem microfone nem voz. No Chrome tem os dois.</p>
+  <a>Abrir no Chrome</a>
+  <div><button type="button" id="copia">Copiar o link</button><button type="button" id="fica">Ficar aqui e escrever</button></div>
+</div>
+
+<div id="erro" role="alert"><h2></h2><p></p><button type="button"></button></div>
+<noscript><p style="position:absolute;inset:0;display:grid;place-content:center">O lobo precisa de JavaScript ligado.</p></noscript>
+<script type="module" src="js/conversa.js?v=1a110f14"></script>
+</body>
+</html>

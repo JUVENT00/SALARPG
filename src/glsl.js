@@ -18,7 +18,7 @@ float V_sm(float nl,float nv,float a){float k=a*.5;return .25/((nl*(1.-k)+k)*(nv
 vec3 F_sch(vec3 f0,float vh){float f=pow(1.-vh,5.);return f0+(1.-f0)*f;}
 `;
 export const OSSOS = /* glsl */`
-uniform mat4 uMundo; uniform vec4 uOsso[48];
+uniform mat4 uMundo; uniform vec4 uOsso[54];
 vec3 ossoP(vec3 p,float i){int k=int(i+.5)*3;vec4 q=vec4(p,1.);return vec3(dot(uOsso[k],q),dot(uOsso[k+1],q),dot(uOsso[k+2],q));}
 vec3 ossoV(vec3 p,float i){int k=int(i+.5)*3;return vec3(dot(uOsso[k].xyz,p),dot(uOsso[k+1].xyz,p),dot(uOsso[k+2].xyz,p));}
 vec3 peleP(vec3 p,vec3 o){return mix(ossoP(p,o.x),ossoP(p,o.y),o.z);}

@@ -6,14 +6,14 @@ const G = THREE.GLSL3;
 
 // ---------------- material de pele, pano, couro, metal, unha e nariz
 const SOLIDO_V = COMUM + OSSOS + /* glsl */`
-uniform vec3 uMin,uExt; uniform vec2 uUmin,uUext;
+uniform vec3 uMin,uExt; uniform vec2 uUmin,uUext; uniform float uBoca;
 in vec4 pos; in vec4 nor; in vec2 uv; in vec4 cor; in vec4 vis; in vec4 osso; in vec4 dob;
 uniform mat4 viewMatrix, projectionMatrix;
 out vec3 vP; out vec3 vN; out vec3 vB; out vec2 vU; out vec4 vC; out vec4 vV; flat out float vCam;
 void main(){
   vec3 p=uMin+pos.xyz*uExt; vec3 o=vec3(osso.xy*255.,osso.z);
   vP=(uMundo*vec4(peleP(p,o),1.)).xyz; vN=mat3(uMundo)*peleV(nor.xyz,o); vB=mat3(uMundo)*peleV(dob.xyz,o);
-  vU=uUmin+uv*uUext; vC=cor; vV=vis; vCam=floor(nor.w*127.+.5);
+  vU=uUmin+uv*uUext; vC=cor; vV=vis*mix(1.,uBoca,osso.w); vCam=floor(nor.w*127.+.5); // osso.w marca o que fica dentro da boca: so pega luz quando ela abre
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`;
 const SOLIDO_F = COMUM + LUZES + /* glsl */`
@@ -89,6 +89,8 @@ void main(){ vec3 d=normalize(position); float c=dot(d,uMira); float b=smoothste
   vec3 p=uOlho+uBase*q; vP=(uMundo*vec4(ossoP(p,3.),1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const OLHO_F = COMUM + LUZES + OSSOS + /* glsl */`
 uniform sampler2D uIris; uniform mat3 uBase; uniform vec3 uMira; uniform float uPisca,uPupila; uniform vec3 uVis; in vec3 vP; in vec3 vL; in vec3 vG; in float vBoj; out vec4 sai;
+float _h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float ruido(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(_h(i),_h(i+vec2(1.,0.)),f.x),mix(_h(i+vec2(0.,1.)),_h(i+vec2(1.,1.)),f.x),f.y); }
 void main(){
   vec3 d=normalize(vL); mat3 M=mat3(uMundo)*mat3(uOsso[9].x,uOsso[10].x,uOsso[11].x,uOsso[9].y,uOsso[10].y,uOsso[11].y,uOsso[9].z,uOsso[10].z,uOsso[11].z)*uBase; M[0]=normalize(M[0]);M[1]=normalize(M[1]);M[2]=normalize(M[2]);
   vec3 Vw=normalize(uCam-vP),V=Vw*M; // V no referencial do olho
@@ -103,7 +105,7 @@ void main(){
   vec3 rf=refract(-vg,n,.75); float h=(g.z*1.03-.735)/max(.12,-rf.z); vec2 q=(g.xy+rf.xy*h)/ri; float rr=length(q);
   vec4 ir=texture(uIris,q*.5*.97+.5); vec3 iris=pow(ir.rgb,vec3(2.9))*1.05; float pu=uPupila+(ir.a-.5)*.035; iris*=smoothstep(pu-.015,pu+.045,rr); iris*=mix(.30,1.,smoothstep(pu,pu+.16,rr)); float lim=smoothstep(.80,1.0,rr); iris*=1.-lim*.94;
   vec3 escl=mix(vec3(.105,.062,.045),vec3(.030,.016,.013),smoothstep(.66,.95,r)); float na=smoothstep(.98,1.04,rr); 
-  float ao=smoothstep(-.02,.26,borda)*.80+.20; ao*=mix(.38,1.,smoothstep(.03,.46,yu-d.y));
+  float ao=smoothstep(-.02,.26,borda)*.80+.20; ao*=mix(.34,1.,smoothstep(.02,.46,min(yu,yb+.10)-d.y)); // a palpebra faz sombra no olho, e a sombra desce com ela
   vec3 N=normalize(M*(x*n.x+y*n.y+z*n.z)); vec3 dif=vec3(0.),esp=vec3(0.),cau=vec3(0.); float nv=max(dot(N,Vw),.03);
   for(int i=0;i<4;i++){ vec3 D=uLp[i]-vP; float r2=dot(D,D); vec3 L=D*inversesqrt(r2); vec3 E=uLc[i]/r2*(i<3?uVis[i]:.8); float nl=dot(N,L); vec3 lg=L*M; lg=vec3(dot(lg,x),dot(lg,y),dot(lg,z));
     dif+=E*s01(nl*.85+.15); cau+=E*s01(lg.z+.25)*(.55+1.9*pow(s01(dot(normalize(q+1e-4),-normalize(lg.xy+1e-4))),3.)*smoothstep(pu,.95,rr));
@@ -112,10 +114,44 @@ void main(){
   // menisco de lagrima junto da palpebra de baixo
   float me=exp(-pow((d.y-yl-.035)/.028,2.)); vec3 Nm=normalize(N+M*vec3(0.,1.1,0.)*(.5-smoothstep(0.,.07,d.y-yl))*me*1.6);
   float fr=.025+.975*pow(1.-nv,5.); col+=espelho(reflect(-Vw,N),.04)*fr*1.35*mix(.45,1.,ao)+espelho(reflect(-Vw,Nm),.10)*me*.16; col+=esp*mix(.6,1.,ao);
-  // palpebra fechando
-  float fe=smoothstep(yb-.012,yb+.012,d.y); if(uPisca>.01){ vec3 pe=vec3(.045,.036,.030)*(1.-.75*exp(-pow((d.y-yb)/.06,2.))); pe*=.8+.35*sin(d.x*46.+sin(d.y*30.)*1.5)*.3; col=mix(col,pe*(dif*1.1+am),fe); }
+  // palpebra: pelo curto sobre a bola do olho, beirada escura e molhada, e dobra funda la em cima
+  float fe=smoothstep(yb-.010,yb+.014,d.y); if(uPisca>.01&&fe>0.){
+    float h=d.y-yb; vec2 k=vec2(d.x*(1.+h*.55)+h*.10,h); float f=ruido(k*vec2(58.,6.5))*.55+ruido(k*vec2(117.,11.)+7.3)*.45; float f2=ruido(k*vec2(40.,5.)+21.);
+    vec3 tom=mix(vec3(.012,.009,.008),vec3(.090,.071,.052),smoothstep(.06,.24,h)); tom=mix(tom,vec3(.070,.060,.050),smoothstep(.42,.95,h)); tom=mix(tom,vec3(.16,.135,.10),smoothstep(.62,.92,f2)*smoothstep(.10,.25,h)*.55); tom*=.42+1.15*f*f;
+    vec3 Nl=normalize(M*normalize(d+vec3((f-.5)*.55,-1.25*exp(-pow(h/.055,2.))+.10,0.))); float so=mix(.30,1.,smoothstep(-.02,.24,yu+.10-d.y))*mix(.55,1.,smoothstep(1.02,.62,abs(d.x))); vec3 lu=vec3(0.),br=vec3(0.);
+    for(int i=0;i<4;i++){ vec3 D=uLp[i]-vP; float r2=dot(D,D); vec3 L=D*inversesqrt(r2); vec3 E=uLc[i]/r2*(i<3?uVis[i]:.8); float nl=dot(Nl,L); lu+=E*s01((nl+.30)/1.30); vec3 H=normalize(L+Vw); br+=E*s01(nl)*(pow(s01(dot(Nl,H)),22.)*.05*f+pow(s01(dot(Nl,H)),70.)*.35*exp(-pow((h-.02)/.030,2.))); }
+    vec3 pe=(tom*(lu*.92+am*1.05)+br)*so; col=mix(col*mix(1.,.55,fe),pe,fe); }
   sai=vec4(col,1.);
 }`;
+
+// ---------------- pálpebra de cima: pelo curto e cílio de verdade, que descem junto quando ele pisca
+const PALP_V = COMUM + OSSOS + /* glsl */`
+uniform vec3 uOlho,uCam; uniform mat3 uBase; uniform float uRaio,uPisca,uPx,uLado; uniform mat4 viewMatrix, projectionMatrix;
+in vec4 fio; in vec3 tl; // fio: lugar na largura do olho, distancia da beirada, comprimento, acaso. tl: ponto do fio, lado, 1 = cilio
+out vec3 vP; out vec3 vT; out vec3 vN; out vec4 vC; out vec4 vV; out vec3 vI;
+float beira(float x){ float h=clamp(x/1.073,-1.25,1.25); return mix(.515*(1.-pow(abs(h),2.3))*(1.-.16*h)+.14,-.412*(1.-h*h)*(1.+.24*h)-.02,uPisca); }
+vec3 naBola(float x,float a,float r){ x=clamp(x,-.985,.985); float q=sqrt(1.-x*x); return vec3(x,q*sin(a),q*cos(a))*r; }
+vec3 curva(float t){ float x=fio.x,q=sqrt(max(.03,1.-x*x)),a=asin(clamp(beira(x)/q,-.97,.97)),c=fio.z,w=(fio.w-.5);
+  if(tl.z>.5){ float d=c*t; return naBola(x+d*(x*.55+w*.35),a-d*.42+d*d*1.1,1.02+d*.95-d*d*.28); }   // cilio: sai pra frente, desce e vira pra cima
+  float d=c*t,b=a+fio.y,to=smoothstep(.34,.66,b); return naBola(x+d*(x*.65+w*.5+.12),b+d*(.95+w*.3),1.008+d*.34*(1.-.35*t)+to*.40*t*(1.-.30*t)); } // perto da dobra o fio sai por cima da beirada escura
+void main(){
+  float t=tl.x; vec3 p0=curva(t),p1=curva(t+.06); bool cil=tl.z>.5; vec3 n0=normalize(curva(0.));
+  vec3 P=(uMundo*vec4(ossoP(uOlho+uBase*p0*uRaio,3.),1.)).xyz,P1=(uMundo*vec4(ossoP(uOlho+uBase*p1*uRaio,3.),1.)).xyz; mat3 M=mat3(uMundo)*mat3(uOsso[9].x,uOsso[10].x,uOsso[11].x,uOsso[9].y,uOsso[10].y,uOsso[11].y,uOsso[9].z,uOsso[10].z,uOsso[11].z)*uBase;
+  vec3 T=normalize(P1-P); vN=normalize(M*n0); vec3 V=uCam-P; float d=length(V); V/=d; vec3 S=cross(T,V); float sl=length(S); S/=max(sl,1e-3);
+  float w=(cil?.00085:.00052+.00024*fio.w)*pow(1.-t,.6),mn=uPx*d,wf=max(w,mn*(1.-t*t*.6)); P+=S*tl.y*wf*.5;
+  float al=asin(clamp(beira(fio.x)/sqrt(max(.03,1.-fio.x*fio.x)),-.97,.97))+fio.y; vec3 c=mix(vec3(.085,.076,.072),vec3(.345,.315,.285),smoothstep(.045,.20,fio.y)); c=mix(c,vec3(.37,.35,.33),smoothstep(.15,.60,al)); c=mix(c,vec3(.56,.51,.44),step(.80,fio.w)*smoothstep(.12,.30,fio.y)*.6); c*=.78+.40*fract(fio.w*7.3); c*=mix(1.,.62,t*step(.35,fract(fio.w*13.7))); if(cil) c=vec3(.075,.066,.062);
+  float so=cil?.9:mix(1.,.50,smoothstep(.16,.52,al)*(1.-.75*t))*mix(1.,.52,smoothstep(.55,1.0,abs(fio.x)));
+  vP=P; vT=T; vC=vec4(c*mix(1.,1.18,t),cil?.9:mix(.35,1.,t)); vV=vec4(so*.62,so*.74,so*.74,so*.70); vI=vec3(s01(w/wf),fio.w,smoothstep(.08,.55,sl));
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`;
+/** fios da pálpebra, iguais pros dois olhos: [lugar, distância da beirada, comprimento, acaso] */
+function fiosPalpebra() {
+  let a = 7; const r = () => (a = (a * 16807) % 2147483647) / 2147483647, F = [], T = [], X = []; let v = 0;
+  const poe = (x, d, c, w, cil) => { const k = 3; for (let j = 0; j <= k; j++) for (let l = j === k ? 0 : -1; l <= 1; l += 2) { F.push(x, d, c, w); T.push(j / k, l, cil); } for (let j = 0; j < k - 1; j++) { const q = v + j * 2; X.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } X.push(v + k * 2 - 2, v + k * 2 - 1, v + k * 2); v += k * 2 + 1; };
+  for (let i = 0; i < 1900; i++) { const d = .012 + Math.pow(r(), 1.15) * 1.02, x = (r() * 2 - 1) * .985; poe(x, d, .12 + .16 * r() + .10 * Math.min(1, d * 1.6), r(), 0); }
+  for (let i = 0; i < 64; i++) { const x = -.80 + 1.74 * ((i + r() * .8) / 64); poe(x, 0, (.34 + .28 * r()) * (.66 + .48 * Math.max(0, x)), r(), 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('fio', attr(new Float32Array(F), 4)); g.setAttribute('tl', attr(new Float32Array(T), 3)); g.setIndex(attr(new Uint16Array(X), 1)); return g;
+}
 
 const attr = (a, n, norm) => { const b = new THREE.BufferAttribute(a, n, norm); b.onUpload(function () { this.array = null; }); return b; };
 
@@ -156,22 +192,24 @@ export async function criaLobo(luz, q) {
   const nl = q.levas;
   const [corpo, iris, cores, nrs, ...levas] = await Promise.all([malha('lobo.bin'), imagem('iris.webp'), camadas([...Array(11).keys()].map(i => `c${i}.webp`), q.tex, q.aniso), camadas([...Array(11).keys()].map(i => `n${i}.webp`), q.tex, q.aniso), ...[0, 1, 2, 3].slice(0, nl).map(i => malha(`lobo_pelo${i}.bin`))]);
   const cab = corpo.cab, s = cab, raiz = new THREE.Group(); raiz.matrixAutoUpdate = false;
-  const ossos = { value: Array.from({ length: 48 }, (_, i) => new THREE.Vector4(i % 3 === 0 ? 1 : 0, i % 3 === 1 ? 1 : 0, i % 3 === 2 ? 1 : 0, 0)) }, mundo = { value: new THREE.Matrix4() };
+  const ossos = { value: Array.from({ length: 54 }, (_, i) => new THREE.Vector4(i % 3 === 0 ? 1 : 0, i % 3 === 1 ? 1 : 0, i % 3 === 2 ? 1 : 0, 0)) }, mundo = { value: new THREE.Matrix4() };
   const base = { ...luz, uMundo: mundo, uOsso: ossos };
   // corpo
   const g = new THREE.BufferGeometry(); g.setAttribute('pos', attr(corpo.pos, 4, true)); g.setAttribute('nor', attr(corpo.nor, 4, true)); g.setAttribute('uv', attr(corpo.uv, 2, true)); g.setAttribute('cor', attr(corpo.cor, 4, true)); g.setAttribute('vis', attr(corpo.vis, 4, true)); g.setAttribute('osso', attr(corpo.osso, 4, true)); g.setAttribute('dob', attr(corpo.dob, 4, true)); g.setIndex(attr(corpo.idx, 1));
   const ext = s.max.map((v, i) => v - s.min[i]);
-  const mc = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: SOLIDO_V, fragmentShader: SOLIDO_F, uniforms: { ...base, uMin: { value: s.min }, uExt: { value: ext }, uUmin: { value: s.umin }, uUext: { value: s.uext }, uCor: { value: cores }, uNr: { value: nrs } }, side: THREE.DoubleSide });
+  const mc = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: SOLIDO_V, fragmentShader: SOLIDO_F, uniforms: { ...base, uMin: { value: s.min }, uExt: { value: ext }, uUmin: { value: s.umin }, uUext: { value: s.uext }, uCor: { value: cores }, uNr: { value: nrs }, uBoca: { value: .04 } }, side: THREE.DoubleSide });
   const mcorpo = new THREE.Mesh(g, mc); mcorpo.frustumCulled = false; raiz.add(mcorpo);
   // pelo
   const f = abreFios(cab, levas); const mp = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: PELO_V, fragmentShader: PELO_F, uniforms: { ...base, uMin: { value: f.lo }, uExt: { value: f.ex }, uInercia: { value: new THREE.Vector3() }, uPx: { value: .001 }, uGrosso: { value: 1 }, uMinPx: { value: q.minpx }, uT: { value: 0 } }, side: THREE.DoubleSide });
   mp.alphaToCoverage = q.msaa > 0; const mpelo = new THREE.Mesh(f.g, mp); mpelo.frustumCulled = false; raiz.add(mpelo); mpelo.renderOrder = 1;
   // olhos
   const ti = new THREE.Texture(iris); ti.flipY = false; ti.premultiplyAlpha = false; ti.minFilter = THREE.LinearMipmapLinearFilter; ti.anisotropy = q.aniso; ti.needsUpdate = true;
-  const esf = new THREE.SphereGeometry(1, 64, 40); const olhos = cab.olho.pos.map((p, i) => {
+  const esf = new THREE.SphereGeometry(1, 64, 40), gp = fiosPalpebra(); const olhos = cab.olho.pos.map((p, i) => {
     const l = i ? -1 : 1, b = new THREE.Matrix3().fromArray(cab.olho.base[i]);
     const mt = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: OLHO_V, fragmentShader: OLHO_F, uniforms: { ...base, uOlho: { value: p }, uBase: { value: b }, uMira: { value: new THREE.Vector3(0, 0, 1) }, uRaio: { value: cab.olho.raio }, uIris: { value: ti }, uPisca: { value: 0 }, uPupila: { value: .37 }, uVis: { value: new THREE.Vector3(1, 1, 1) } }, side: THREE.DoubleSide });
-    const me = new THREE.Mesh(esf, mt); me.frustumCulled = false; raiz.add(me); return { me, mt, l, b: b.clone() };
+    const me = new THREE.Mesh(esf, mt); me.frustumCulled = false; raiz.add(me);
+    const mq = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: PALP_V, fragmentShader: PELO_F, uniforms: { ...base, uOlho: mt.uniforms.uOlho, uBase: mt.uniforms.uBase, uRaio: mt.uniforms.uRaio, uPisca: mt.uniforms.uPisca, uPx: mp.uniforms.uPx, uLado: { value: l } }, side: THREE.DoubleSide }); mq.alphaToCoverage = q.msaa > 0; const mf = new THREE.Mesh(gp, mq); mf.frustumCulled = false; mf.renderOrder = 1; raiz.add(mf);
+    return { me, mt, l, b: b.clone() };
   });
   return { raiz, cab, ossos, mundo, mcorpo, mpelo, mp, mc, olhos, fios: f, nl };
 }

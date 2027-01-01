@@ -1,7 +1,7 @@
 // Testa as regras no emulador oficial do Firebase, como se fosse gente de verdade tentando mexer na mesa.
 // uso: java -jar firebase-database-emulator.jar --host 127.0.0.1 --port 9000   e depois   node regras/testa.mjs
 import fs from 'node:fs';
-const B = 'http://127.0.0.1:9000', NS = 'ns=salarpg-default-rtdb', T = { '.sv': 'timestamp' };
+const B = 'http://127.0.0.1:9000', NS = 'ns=mesa-de-teste', T = { '.sv': 'timestamp' };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = uid => { const t = Math.floor(Date.now() / 1000); return b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/salarpg', aud: 'salarpg', iat: t, exp: t + 3600, auth_time: t, sub: uid, user_id: uid, firebase: { sign_in_provider: 'anonymous', identities: {} } }) + '.'; };
 async function req(metodo, caminho, corpo, uid, q = '') {
@@ -172,6 +172,16 @@ await barra('mas não varre a que tá viva', req('PATCH', '', { 'salas/K7F3Q': n
 await deixa('só tira o lembrete velho da que tá viva', req('DELETE', `faxina/${dv}/K7F3Q`, undefined, 'uZ'));
 await deixa('mestre apaga a própria mesa', req('PATCH', '', { 'salas/K7F3Q': null, 'segredos/K7F3Q': null, 'uso/K7F3Q': null }, 'uM2'));
 await barra('escrever fora do combinado', req('PUT', 'lixo', { a: 1 }, 'uZ'));
+
+// ---------- linha do lobo com o Bispo
+{
+  const C = 'lobo/' + 'aB3_-'.repeat(5), T_ = 'x'.repeat(120);
+  await barra('lobo: escrever sem login', req('PUT', C + '/ouve', T_)); await barra('lobo: ler sem login', req('GET', C));
+  await deixa('lobo: página escreve', req('PUT', C + '/ouve', T_, 'uA')); await deixa('lobo: Bispo responde', req('PUT', C + '/fala', { k000: T_ }, 'uB')); await deixa('lobo: Bispo continua', req('PUT', C + '/fala/k001', T_, 'uB')); await deixa('lobo: sinal', req('PUT', C + '/sinal', T_, 'uB'));
+  await deixa('lobo: página lê o canal', req('GET', C, undefined, 'uA')); await deixa('lobo: apaga o sinal', req('DELETE', C + '/sinal', undefined, 'uB'));
+  await barra('lobo: listar os canais', req('GET', 'lobo', undefined, 'uA')); await barra('lobo: canal de nome curto', req('PUT', 'lobo/curto/ouve', T_, 'uA'));
+  await barra('lobo: recado gigante', req('PUT', C + '/ouve', 'x'.repeat(12001), 'uA')); await barra('lobo: recado que não é texto', req('PUT', C + '/ouve', { a: 1 }, 'uA')); await barra('lobo: gaveta inventada', req('PUT', C + '/outra', T_, 'uA')); await barra('lobo: pedaço com nome errado', req('PUT', C + '/fala/x1', T_, 'uA'));
+}
 
 console.log(`\n${ok} testes certos, ${ruim} errados`);
 process.exit(ruim ? 1 : 0);

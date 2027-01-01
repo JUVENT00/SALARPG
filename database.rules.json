@@ -253,6 +253,26 @@
         }
       }
     },
+    "lobo": {
+      "$canal": {
+        ".read": "auth != null && $canal.matches(/^[A-Za-z0-9_-]{22,60}$/)",
+        ".write": "auth != null && $canal.matches(/^[A-Za-z0-9_-]{22,60}$/)",
+        "ouve": {
+          ".validate": "newData.isString() && newData.val().length >= 40 && newData.val().length <= 12000"
+        },
+        "sinal": {
+          ".validate": "newData.isString() && newData.val().length >= 40 && newData.val().length <= 1000"
+        },
+        "fala": {
+          "$k": {
+            ".validate": "$k.matches(/^k[0-9]{3}$/) && newData.isString() && newData.val().length >= 40 && newData.val().length <= 4000"
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
     "segredos": {
       "$sala": {
         ".write": "auth != null && !newData.exists() && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (root.child('uso').child($sala).val() < now - 2592000000))",

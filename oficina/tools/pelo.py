@@ -71,6 +71,10 @@ def campos(P,N):
     D[:,0]*=sx
     le=w@GL; li=w@GA; cb=w@GB; ct=w@GT; k=w@GK
     return D,le,li,cb,ct,k,Q,sx
+def olho_cima(P):
+    """0 a 1: quanto o ponto esta na beirada de cima do olho. Ali a beirada preta e a da palpebra, que se mexe"""
+    X=np.abs(P[:,0])-L.EYE[0];Y=P[:,1]-L.EYE[1];Z=P[:,2]-L.EYE[2];c,s=math.cos(L.EYAW),math.sin(L.EYAW);X,Z=c*X-s*Z,s*X+c*Z;c,s=math.cos(L.EPIT),math.sin(L.EPIT);Y,Z=c*Y+s*Z,-s*Y+c*Z;c,s=math.cos(L.EROLL),math.sin(L.EROLL);X,Y=c*X+s*Y,-s*X+c*Y
+    r=np.sqrt(X*X+Y*Y+Z*Z)+1e-6;x,y=X/r,Y/r;t=np.clip((y-.10)/.28,0,1);b=np.clip((1.05-np.abs(x))/.30,0,1);return t*t*(3-2*t)*b*b*(3-2*b)
 def raizes(v,f,N,rng,dens=None):
     a=v[f[:,0]];b=v[f[:,1]];c=v[f[:,2]]
     ar=np.linalg.norm(np.cross(b-a,c-a),axis=1)*.5
@@ -158,9 +162,13 @@ def gera(N=60000,K=7,seed=3):
     op,lip,ew,ev,eu,dn,re,de=aux.T
     ear=(ev>0.06)&(de<0.45)
     # o pelo dentro da orelha x costas
-    vis=(dn>0.10)&(op>0.15)&~((re<L.ER+0.14)&(op<0.2))&(lip<0.62)&(P[:,1]>-15.5)
-    P=P[vis];Nn=Nn[vis];aux=aux[vis];ear=ear[vis];op,lip,ew,ev,eu,dn,re,de=aux.T
-    FD,le,li,cb,ct,k,Q,sx=campos(P,Nn)
+    bo=L.boca_aux(P)   # a mandibula foi esculpida aberta: o penteado e decidido na posicao fechada e depois gira junto
+    vis=(dn>0.10)&(op>0.15)&~((re<L.ER+0.14)&(op<0.2))&(lip<0.62)&(P[:,1]>-15.5)&(bo[:,1]<.12)&~((bo[:,4]<.25)&(P[:,1]<-3.0)&(bo[:,1]>.02))
+    def _sg(a,b): q=np.stack([np.abs(P[:,0]),P[:,1],P[:,2]],1);a=np.array(a);b=np.array(b);t=np.clip(((q-a)@(b-a))/((b-a)@(b-a)),0,1)[:,None];return np.linalg.norm(q-a-(b-a)*t,axis=1)
+    vis&=(_sg((.66,-.62,15.4),(.58,-.66,12.6))>.62)&(_sg((.82,-.74,15.5),(1.66,-.94,14.0))>.42)   # nada de fio aparecendo por dentro da narina
+    P=P[vis];Nn=Nn[vis];aux=aux[vis];ear=ear[vis];bo=bo[vis];op,lip,ew,ev,eu,dn,re,de=aux.T
+    Pf=np.stack([P[:,0],bo[:,2],bo[:,3]],1)
+    FD,le,li,cb,ct,k,Q,sx=campos(Pf,Nn);ang=L.ABRE*bo[:,0];_c,_s=np.cos(ang),np.sin(ang);FD=np.stack([FD[:,0],_c*FD[:,1]-_s*FD[:,2],_s*FD[:,1]+_c*FD[:,2]],1)
     # raio local pra espalhar
     R=np.clip(.030*np.maximum(le,.4)**.42,.018,.075)*math.sqrt(60000/N)
     kp=afina(P,N,R,rng)
@@ -191,7 +199,7 @@ def gera(N=60000,K=7,seed=3):
     # ---- rosto: fio mais curto perto do olho, nariz, boca
     le=le*np.clip(.35+(op-.15)/.9*.65,.35,1.)*np.clip(.35+(dn-.1)/1.2*.65,.35,1.)*np.clip(1.-lip*.7,.3,1.)
     # marcas: risco escuro do canto do olho, contorno preto do olho e labio
-    an=np.exp(-((op-.15)/.28)**2)[:,None]
+    an=(np.exp(-((op-.15)/.28)**2)*(1-.48*olho_cima(P)))[:,None]
     cb=cb*(1-an*.85)+PRETO*an*.85; ct=ct*(1-an*.85)+PRETO*an*.85
     bl=np.clip(lip*1.6-.15,0,1)[:,None]; cb=cb*(1-bl)+PRETO*1.3*bl; ct=ct*(1-bl)+PRETO*1.3*bl
     X,cb,ct,tipo,larg,fora=cresce(P,Nn,FD,le,li,cb,ct,k,L.head_field,rng,K)

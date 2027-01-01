@@ -18,7 +18,7 @@ const bool = { '.validate': 'newData.isBoolean()' };
 const agora = { '.validate': 'newData.val() === now' };
 // 'de' tem que ser um jogador que esse aparelho controla
 const deMeu = { '.validate': `newData.isString() && ${dono('newData.val()')}` };
-const CODIGO = '/^[A-HJ-NP-Z2-9]{5}$/', VOLTA = '/^[A-Z]{3,10}-[A-HJ-NP-Z2-9]{4}$/', BICHO = '/^[a-z0-9-]{2,20}$/', DADO = '/^d(4|6|8|10|12|20)$/';
+const CODIGO = '/^[A-HJ-NP-Z2-9]{5}$/', VOLTA = '/^[A-Z]{3,10}-[A-HJ-NP-Z2-9]{4}$/', BICHO = '/^[a-z0-9-]{2,20}$/', DADO = '/^d(4|6|8|10|12|20)$/', CANAL = '/^[A-Za-z0-9_-]{22,60}$/';
 const faces = "(" + [4, 6, 8, 10, 12, 20].map(n => `(newData.child('tipo').val() === 'd${n}' && newData.child('resultado').val() <= ${n})`).join(' || ') + ")";
 const inteiro = "newData.child('resultado').val() % 1 === 0 && newData.child('resultado').val() >= 1";
 
@@ -157,6 +157,18 @@ const rules = {
         vez: { '.write': e(logado, mestre), '.validate': 'newData.isString() && newData.val().length <= 40' },
         mudos: { $jogador: { '.write': e(logado, mestre), '.validate': 'newData.val() === true' } }
       },
+      $outro: nada
+    }
+  },
+
+  // a linha entre o lobo e o Bispo (bispo/lobo.py). O nome do canal é um segredo de 144 bits, ninguém lista os canais,
+  // e o que passa aqui já vai trancado com uma chave que o banco não conhece.
+  lobo: {
+    $canal: {
+      '.read': e(logado, `$canal.matches(${CANAL})`),
+      '.write': e(logado, `$canal.matches(${CANAL})`),
+      ouve: texto(40, 12000), sinal: texto(40, 1000),
+      fala: { $k: { '.validate': "$k.matches(/^k[0-9]{3}$/) && newData.isString() && newData.val().length >= 40 && newData.val().length <= 4000" } },
       $outro: nada
     }
   },

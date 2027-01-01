@@ -24,4 +24,6 @@ Se mexer só no rosto: passos 2, 8, 10 e 11. Se mexer só na sala: 7, 9, 10 e 11
 
 ## Esqueleto
 
-São 16 ossos, na mesma ordem pra todo bicho: raiz, peito, pescoço, cabeça, orelha esquerda, orelha direita, 5 dedos da mão esquerda e 5 da direita. Quem dá vida a eles é o `src/vida.js`. Bicho novo que usar essa ordem já respira, pisca, olha e batuca o dedo sem código novo.
+São 18 ossos, na mesma ordem pra todo bicho: raiz, peito, pescoço, cabeça, orelha esquerda, orelha direita, 5 dedos da mão esquerda, 5 da direita, mandíbula e língua. Quem dá vida a eles é o `src/vida.js`, e os gestos ficam no `src/gestos.js`. Bicho novo que usar essa ordem já respira, pisca, olha, batuca o dedo e fala sem código novo.
+
+A boca é esculpida aberta (14 graus) e fechada pela pose, pra ter céu da boca, gengiva e garganta de verdade lá dentro. `python3 tools/ver_boca.py foto.png` mostra como ficou.

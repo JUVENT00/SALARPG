@@ -5,6 +5,7 @@
   "scripts": {
     "montar": "node monta.mjs",
     "conferir": "node testes/confere.mjs",
+    "conversa": "node testes/conversa.mjs",
     "regras": "node regras/gera.mjs && node regras/testa.mjs"
   },
   "devDependencies": {

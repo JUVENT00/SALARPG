@@ -4,12 +4,15 @@ RPG de mesa em 3D: você senta na mesa, na sua cadeira, e joga com os amigos.
 
 **Abrir a sala:** https://juvent00.github.io/SALARPG/
 
+**Conversar com o lobo:** https://juvent00.github.io/SALARPG/lobo.html
+
 ![O lobo sentado do outro lado da mesa, à luz de vela](capa.jpg)
 
 ## Em que pé está
 
 - [x] Sala com a mesa, as dez cadeiras, a cadeira do mestre, a lareira e a janela com chuva
 - [x] Lobo sentado: pelo fio a fio, olho que te acompanha, mão com garra, roupa costurada
+- [x] Lobo que fala: boca com dente e língua, reage ao toque, ouve pelo microfone e pensa com o Bispo
 - [x] Regras do banco escritas e testadas (desligadas por enquanto)
 - [ ] Os outros bichos, depois que o lobo for aprovado
 - [ ] Entrar na sala por código, sentar, chat e dados
@@ -17,6 +20,14 @@ RPG de mesa em 3D: você senta na mesa, na sua cadeira, e joga com os amigos.
 ## Como mexer na sala
 
 Arrasta pra olhar em volta e abre dois dedos pra chegar perto. Os botões **Rosto**, **Mãos** e **Roupa** levam a câmera até o lobo. O botão de ajustes, no alto, troca a qualidade e mostra quantos quadros por segundo o celular está fazendo.
+
+## O lobo que conversa
+
+![O lobo de boca aberta, falando](capa-lobo.jpg)
+
+Encosta nele: nariz, orelha, olho, queixo, cafuné. Toca no selo de cera pra falar, ou na pena pra escrever. Ele também obedece ordem curta: **rosna, uiva, boceja, espirra, ri, fareja, pisca, dorme**.
+
+Pra conversar de verdade ele precisa de uma cabeça, que é o Bispo rodando no tablet. Como ligar: [bispo/LEIA.md](bispo/LEIA.md).
 
 ## Regras do banco
 
@@ -40,13 +51,15 @@ O que elas garantem:
 
 ```
 npm install
-npm run montar     # junta src/ em js/principal.js
-npm run conferir   # mexe na página como se fosse um dedo e confere tudo
+npm run montar     # junta src/ em js/
+npm run conferir   # mexe na sala como se fosse um dedo e confere tudo
+npm run conversa   # conversa com o lobo usando banco, tablet, voz e microfone de mentira
 ```
 
 | Pasta | O que tem |
 | --- | --- |
-| `src/` | o código da sala |
+| `src/` | o código das duas páginas. `palco.js` é o motor que elas dividem |
+| `bispo/` | o programa que roda no tablet e empresta a cabeça do Bispo pro lobo |
 | `assets/` | modelos, texturas e luz, já prontos |
 | `js/` | o código montado, que o site usa |
 | `regras/` | de onde saem as regras do banco, e os testes delas |

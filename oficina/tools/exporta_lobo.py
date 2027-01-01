@@ -23,7 +23,7 @@ def simp(v,f,alvo):
     return a.astype(float),b
 ss=lambda a,b,x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # ---------- ossos
-OS=['raiz','peito','pescoco','cabeca','orelhaE','orelhaD']+['dedoE%d'%i for i in range(5)]+['dedoD%d'%i for i in range(5)]
+OS=['raiz','peito','pescoco','cabeca','orelhaE','orelhaD']+['dedoE%d'%i for i in range(5)]+['dedoD%d'%i for i in range(5)]+['mandibula','lingua']
 PIV=[[0,80,-6],[0,92,-6],[0,111,-6],list(CB+np.array([0,-3.,-7.5])*sc),list(CB+L.EB*sc),list(CB+L.EB*[-1,1,1]*sc)]
 EIX=[[1,0,0]]*6
 for m in range(2):
@@ -31,6 +31,7 @@ for m in range(2):
         p=C.DED[k,0];c=math.cos(C.MDIR[m]);s=math.sin(C.MDIR[m]);l=-p[1] if m==0 else p[1]
         PIV.append([C.PUN[m,0]+p[0]*s+l*c,C.TAMPO+p[2],C.PUN[m,2]+p[0]*c-l*s]); d=C.DED[k,1]-C.DED[k,0];dl=-d[1] if m==0 else d[1]
         fw=nrm(np.array([d[0]*s+dl*c,0,d[0]*c-dl*s]));EIX.append(list(np.cross([0,1,0],fw)))
+PIV.append(list(CB+L.HJ*sc));PIV.append(list(CB+L.abre(np.array([[0.,-3.9,2.2]]))[0]*sc));EIX+=[[1,0,0],[1,0,0]]
 def osso_cabeca(P):
     q=(P-CB)/sc; a=np.array([0,-1.,-8.]);b=np.array([0,-15.,-13.]);t=((q-a)@(b-a))/((b-a)@(b-a))
     # so conta como pescoco o que ta atras/baixo
@@ -38,7 +39,9 @@ def osso_cabeca(P):
     o[:,0]=3;o[:,1]=2;o[:,2]=w1
     w2=ss(.62,1.05,t); o[alto,0]=2;o[alto,1]=1;o[alto,2]=w2[alto]
     ax=L.head_aux(q);ev=ax[:,3];de=ax[:,7];or_=(de<1.6)&(ev>.0)&(q[:,1]>5.0)
-    o[or_,0]=3;o[or_,1]=np.where(q[or_,0]>0,4,5);o[or_,2]=ss(.02,.30,ev[or_]);return o
+    o[or_,0]=3;o[or_,1]=np.where(q[or_,0]>0,4,5);o[or_,2]=ss(.02,.30,ev[or_])
+    # mandibula: divide o vertice com o pescoco sem degrau (um desconta do outro)
+    wj=L.boca_aux(q)[:,0]*(~or_)*(~alto);j=wj>o[:,2]*(o[:,1]==2);m_=(~or_)&(~alto);o[m_,2]=np.abs(wj-o[:,2])[m_];o[m_&j,1]=16;return o
 def osso_mao(P):
     n=len(P);o=np.zeros((n,3));m=(P[:,0]<4).astype(int);c=np.cos(C.MDIR)[m];s=np.sin(C.MDIR)[m];px=P[:,0]-C.PUN[m,0];pz=P[:,2]-C.PUN[m,2]
     a=px*s+pz*c;l=px*c-pz*s;b=np.where(m==0,-l,l);h=P[:,1]-C.TAMPO;Lc=np.stack([a,b,h],1);bd=np.full(n,1e9);tt=np.zeros(n);q=np.zeros(n,int)
@@ -54,19 +57,33 @@ def poe(v,n,u,f,cor,cam,osso,met=0.):
     global off
     k=len(v);MV.append(v);MN.append(n);MU.append(u);MF.append(f+off);MC.append(np.broadcast_to(cor,(k,3)).copy());ML.append(np.full(k,cam));MO.append(osso);MM.append(np.broadcast_to(met,(k,)).copy());off+=k
 # pele da cabeca
-hv,hf=H['v'],H['f'];hn=normais(hv,hf);v,f=simp(hv,hf,17000)
+hv,hf=H['v'],H['f'];hn=normais(hv,hf);v,f=simp(hv,hf,23000)
 # tira o que a gola esconde
 keep=(v[f].mean(1)[:,1]>-14.2);f=f[keep];us=np.unique(f);mp=-np.ones(len(v),int);mp[us]=np.arange(len(us));v=v[us];f=mp[f]
 _,ix=cKDTree(hv).query(v,k=4,workers=2);n=nrm(hn[ix].sum(1))
 _,le,_,cb,ct,k,Q,sx=pelo.campos(v,None);aux=L.head_aux(v);op,lip,ew,ev,eu,dn,re,de=aux.T
 col=cb*.42*(1-.35*np.clip(k,0,1))[:,None]
-an=np.exp(-(np.maximum(op-.12,0)/.26)**2)[:,None];col=col*(1-an)+PRETO*.55*an
+an=(np.exp(-(np.maximum(op-.12,0)/.26)**2)*(1-.45*pelo.olho_cima(v)))[:,None];col=col*(1-an)+PRETO*.55*an
 bl=np.clip(lip*1.7-.1,0,1)[:,None];col=col*(1-bl)+(PRETO*.5+np.array([.012,.004,.004]))*bl
 dent=((re<L.ER+.22)&(op<.12))[:,None];col=np.where(dent,np.array([.030,.014,.012]),col)
 ea=((ev>.1)&(de<.4))[:,None];fr=ea[:,0]&((n*np.array([math.sin(math.radians(30)),0,math.cos(math.radians(30))])*np.stack([sx,np.ones(len(v)),np.ones(len(v))],1)).sum(1)>.15)
 col=np.where(fr[:,None],np.array([.13,.070,.055]),col)
 ms=np.zeros(len(v));ms=np.maximum(an[:,0]*.85,bl[:,0]*.8)  # molhado
+bo_=L.boca_aux(v);dn_=ss(.15,.75,bo_[:,1])[:,None];gg=np.exp(-(np.clip(np.minimum(bo_[:,4],bo_[:,5]),0,9)/.22)**2)[:,None];mch=np.clip(fb(v*1.3,21)*1.6+.15,0,1)[:,None]
+CEU=np.array([.165,.050,.046])*(1+.35*fb(v*2.2,22))[:,None];GEN=np.array([.085,.030,.030])*(1-mch*.55)+np.array([.012,.009,.010])*mch*.55
+col=col*(1-dn_)+(CEU*(1-gg)+GEN*gg)*dn_;ms=np.maximum(ms,dn_[:,0]*.95)
+col=np.where(((dn<.42)&(v[:,2]>12.8))[:,None],np.array([.006,.005,.005]),col)   # fundo da narina
 P=v*sc+CB;poe(P,n,np.stack([P[:,0]*.05+P[:,2]*.03,P[:,1]*.05],1),f,col,10,osso_cabeca(P),0.);MOL=[(off-len(v),ms)]
+BOCA=[(off-len(v),bo_[:,1]>.45)]
+# dentes: marfim, encardido na raiz; lingua molhada com risco no meio
+def _dente(v,f,alvo,arc,oss,sem):
+    a,b=simp(v,f,alvo);_,ix=cKDTree(v).query(a,k=3);n=nrm(normais(v,f)[ix].sum(1));g=L.boca_aux(a)[:,arc];t=ss(-.05,.62,g)[:,None];e=np.clip(.5+fb(a*3.,sem),0,1)[:,None]
+    c=np.array([.330,.225,.115])*(1-t)+np.array([.700,.625,.465])*t;c=c*(1-.22*e)+np.array([.25,.16,.075])*.22*e;o=np.zeros((len(a),3));o[:,0]=oss;o[:,1]=oss;P=a*sc+CB
+    poe(P,n,np.stack([a[:,0]*.045+a[:,2]*.045,a[:,1]*.05],1),b,c,8,o);MOL.append((off-len(a),np.full(len(a),.62)));BOCA.append((off-len(a),np.ones(len(a),bool)))
+_dente(H['dv'],H['df'],4200,4,3,31);_dente(H['bv'],H['bf'],3600,5,16,32)
+v,f=simp(H['lv'],H['lf'],2400);_,ix=cKDTree(H['lv']).query(v,k=3);n=nrm(normais(H['lv'],H['lf'])[ix].sum(1));zf=L.boca_aux(v)[:,3]
+c=np.array([.300,.088,.080])*(1+.30*fb(v*1.4,33)+.18*fb(v*5.,34))[:,None]*(1-.35*np.exp(-(v[:,0]/.16)**2))[:,None];o=np.zeros((len(v),3));o[:,0]=16;o[:,1]=17;o[:,2]=ss(1.5,11.5,zf)**1.3;P=v*sc+CB
+poe(P,n,np.stack([v[:,0]*.42,zf*.42],1),f,c,9,o);MOL.append((off-len(v),np.full(len(v),.80)));BOCA.append((off-len(v),np.ones(len(v),bool)))
 # nariz
 v,f=simp(H['nv'],H['nf'],5200);_,ix=cKDTree(H['nv']).query(v,k=3);nn=normais(H['nv'],H['nf']);n=nrm(nn[ix].sum(1));P=v*sc+CB;o=np.zeros((len(v),3));o[:,0]=3
 cn=np.tile([.021,.017,.018],(len(v),1));_q=np.stack([np.abs(v[:,0]),v[:,1],v[:,2]],1)
@@ -111,12 +128,14 @@ Mv=np.concatenate(MV);Mn=nrm(np.concatenate(MN));Mu=np.concatenate(MU);Mf=np.con
 def _R(ax,g):
     a=math.radians(g);c,k=math.cos(a),math.sin(a);return np.array({'x':[[1,0,0],[0,c,-k],[0,k,c]],'y':[[c,0,k],[0,1,0],[-k,0,c]],'z':[[c,-k,0],[k,c,0],[0,0,1]]}[ax])
 def _T(R,p): M=np.eye(4);M[:3,:3]=R;M[:3,3]=np.array(p)-R@np.array(p);return M
-PO=[np.eye(4) for _ in OS];PO[2]=_T(_R('y',-8),PIV[2]);PO[3]=PO[2]@_T(_R('y',-19)@_R('x',4.5)@_R('z',3.5),PIV[3]);PO[4]=PO[3]@_T(_R('y',6)@_R('z',-3),PIV[4]);PO[5]=PO[3]@_T(_R('y',-16)@_R('z',5),PIV[5]);PO=np.array(PO)
+PO=[np.eye(4) for _ in OS];PO[2]=_T(_R('y',-8),PIV[2]);PO[3]=PO[2]@_T(_R('y',-19)@_R('x',4.5)@_R('z',3.5),PIV[3]);PO[4]=PO[3]@_T(_R('y',6)@_R('z',-3),PIV[4]);PO[5]=PO[3]@_T(_R('y',-16)@_R('z',5),PIV[5]);PO[16]=PO[3]@_T(_R('x',-math.degrees(L.ABRE)),PIV[16]);PO[17]=PO[16];PO=np.array(PO)
 def posa(P,o):
     a=o[:,0].astype(int);b=o[:,1].astype(int);w=o[:,2:3];q=np.c_[P,np.ones(len(P))];return np.einsum('nij,nj->ni',PO[a][:,:3],q)*(1-w)+np.einsum('nij,nj->ni',PO[b][:,:3],q)*w
 def gira(N,o):
     a=o[:,0].astype(int);b=o[:,1].astype(int);w=o[:,2:3];return nrm(np.einsum('nij,nj->ni',PO[a][:,:3,:3],N)*(1-w)+np.einsum('nij,nj->ni',PO[b][:,:3,:3],N)*w)
-Mv=posa(Mv,Mo);Mn=gira(Mn,Mo)
+_fe=PO.copy();PO[16]=PO[3]@_T(_R('x',9),PIV[16]);PO[17]=PO[16];Mva,Mna=posa(Mv,Mo),gira(Mn,Mo);PO=_fe   # de boca aberta, pra luz la dentro
+Mv=posa(Mv,Mo);Mn=gira(Mn,Mo);Mb=np.zeros(len(Mv),bool)
+for a,b in BOCA: Mb[a:a+len(b)]=b
 mol=np.zeros(len(Mv))
 for a,b in MOL: mol[a:a+len(b)]=b
 print('solido',len(Mv),'v',len(Mf),'t',f'{time.time()-t0:.0f}s',flush=True)
@@ -153,6 +172,24 @@ def luz(P,N,eps=.12,nao=40,nl=14,Pl=None):
         r.append(u/nl)
     return np.stack(r,1),bn
 vis,bn=luz(Mv,Mn,eps=.10)
+_Sf=_S;_S=_rt.EmbreeScene();_oa=trimesh.util.concatenate([trimesh.Trimesh(Mva,Mf,process=False),trimesh.Trimesh(bv,bf,process=False),mesa,enc]+olhos);_TM(_S,np.asarray(_oa.vertices,np.float32),np.asarray(_oa.faces,np.int32))
+vis[Mb],bn[Mb]=luz(Mva[Mb],Mna[Mb],eps=.05);_S=_Sf;print('boca',int(Mb.sum()),'v, luz media',vis[Mb].mean(0).round(2),flush=True)
+# o que fica escondido com a cabeca baixa (pescoco, dentro da gola) pega a luz de quando ela levanta: uivo, bocejo, espirro. Senao vira um buraco preto
+def _giro(ax,g): ax=nrm(np.array(ax,float));a=math.radians(g);K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]);return np.eye(3)+math.sin(a)*K+(1-math.cos(a))*K@K
+def levanta(P,N,o,g=19.):
+    f=PO[3][:3,:3]@np.array([0,0,1.]);ld=np.array([f[2],0,-f[0]]);p3=(PO[2]@np.r_[PIV[3],1.])[:3];M=np.array([np.eye(4)]*len(OS));M[2]=_T(_giro(ld,-g*.35),PIV[2]);M[3]=M[2]@_T(_giro(ld,-g*.65),p3)
+    for i in(4,5,16,17): M[i]=M[3]
+    a=o[:,0].astype(int);b=o[:,1].astype(int);w=o[:,2:3];q=np.c_[P,np.ones(len(P))]
+    return np.einsum('nij,nj->ni',M[a][:,:3],q)*(1-w)+np.einsum('nij,nj->ni',M[b][:,:3],q)*w, nrm(np.einsum('nij,nj->ni',M[a][:,:3,:3],N)*(1-w)+np.einsum('nij,nj->ni',M[b][:,:3,:3],N)*w)
+_al=pc(np.array([-.745,1.222,-.75]));_cams=[_al+np.array([math.sin(y)*math.cos(e),math.sin(e),math.cos(y)*math.cos(e)])*78 for y in np.radians([-62,-38,-15,8,30,52]) for e in np.radians([-8,8,26])]
+def escondido(P,N,eps):
+    v=np.zeros(len(P),bool)
+    for c in _cams: d=c-P;l=np.linalg.norm(d,axis=1);v|=livre(P+N*eps,d/l[:,None],l)
+    return ~v
+def _perto(P): return (P[:,1]>100)&(P[:,1]<127)&(np.abs(P[:,0])<20)&(P[:,2]>-16)
+_es=np.zeros(len(Mv),bool);_i=np.where(_perto(Mv)&~Mb)[0];_es[_i]=escondido(Mv[_i],Mn[_i],.10)
+_Ma,_Na=levanta(Mv,Mn,Mo);_Sb=_rt.EmbreeScene();_ob=trimesh.util.concatenate([trimesh.Trimesh(_Ma,Mf,process=False),trimesh.Trimesh(bv,bf,process=False),mesa,enc]);_TM(_Sb,np.asarray(_ob.vertices,np.float32),np.asarray(_ob.faces,np.int32))
+_S=_Sb;_v2,_b2=luz(_Ma[_es],_Na[_es],eps=.10);_S=_Sf;_q=_v2.sum(1)>vis[_es].sum(1);_k=np.where(_es)[0][_q];vis[_k]=_v2[_q];bn[_k]=_b2[_q];print('pescoco escondido',int(_es.sum()),'v, luz',_v2.mean(0).round(2),flush=True)
 print('luz solido',f'{time.time()-t0:.0f}s',flush=True)
 # ---------- fios
 fa=[]
@@ -196,14 +233,13 @@ for s in (1,-1):
     e=L.EYE;cy,sy=math.cos(L.EYAW),math.sin(L.EYAW);cr,sr=math.cos(L.EROLL),math.sin(L.EROLL);cp,sp=math.cos(L.EPIT),math.sin(L.EPIT)
     def mundo(X_,Y_,Z_):
         a=cr*X_-sr*Y_;b=sr*X_+cr*Y_;Y2=cp*b-sp*Z_;Z2=sp*b+cp*Z_;return np.array([cy*a+sy*Z2,Y2,-sy*a+cy*Z2])
-    for i in range(46):
-        hx=rng.uniform(-.75,.98);yu=.70*(1-abs(hx)**2.3)*(1-.16*hx)+.10;x=hx*1.46;r=L.ER+.24;z=math.sqrt(max(.05,r*r-x*x-yu*yu));p0=mundo(x,yu,z)+e;d=nrm(mundo(x*.35,.35,z*.9));Xs=[p0];co=rng.uniform(.55,1.05)*(.7+.5*max(0,hx))
-        for _ in range(6): d=nrm(d+mundo(0,.10,-.03)*.8);Xs.append(Xs[-1]+d*co/6)
-        big.append((np.array(Xs)*[s,1,1]*sc+CB,.040,PRETO*.6))
+    # os cilios de cima nascem na pagina (src/lobo.js), porque descem junto com a palpebra
 G.append(solto(big,osso_cabeca,4))
 F={k:np.concatenate([g[k] for g in G]) for k in G[0]};n=len(F['X']);F['X']=posa(F['X'].reshape(-1,3),np.repeat(F['oss'],6,0)).reshape(-1,6,3);F['N']=gira(F['N'],F['oss']);print('fios',n,flush=True)
 mid=F['X'][:,2];pt=F['X'][:,4];nf=F['N'];el=(F['le']*.30)[:,None]
 va,_=luz(F['X'][:,0]+nf*np.minimum(el,.8),nf,eps=.16,nao=26,nl=8);vb,_=luz(pt+nf*.25,nf,eps=.1,nao=4,nl=8)
+_i=np.where(_perto(pt)&(F['z']<4))[0];_e=_i[escondido(pt[_i],nf[_i],.25)];_r,_rn=levanta(F['X'][_e,0],nf[_e],F['oss'][_e]);_p,_=levanta(pt[_e],nf[_e],F['oss'][_e]);_S=_Sb
+_a,_=luz(_r+_rn*np.minimum(el[_e],.8),_rn,eps=.16,nao=26,nl=8);_b,_=luz(_p+_rn*.25,_rn,eps=.1,nao=4,nl=8);_S=_Sf;va[_e]=np.maximum(va[_e],_a);vb[_e]=np.maximum(vb[_e],_b);print('fios escondidos',len(_e),'luz',_b.mean(0).round(2),flush=True)
 print('luz fios',f'{time.time()-t0:.0f}s',flush=True)
 # ordem: 4 levas aleatorias (pra baixar qualidade sem buraco), cada uma em ordem espacial pra comprimir
 leva=rng.choice(4,n,p=[.30,.20,.25,.25]);esp=F['z']>=3;leva[esp]=0
@@ -219,7 +255,7 @@ lo=Mv.min(0)-.5;hi=Mv.max(0)+.5;qp=np.zeros((len(Mv),4),np.uint16);qp[:,:3]=np.r
 umin=Mu.min(0);uext=np.ptp(Mu,axis=0);qu=np.round((Mu-umin)/uext*65535).astype(np.uint16)
 nl=np.zeros((len(Mv),4),np.int8);nl[:,:3]=i8(Mn);nl[:,3]=Ml
 cm=np.zeros((len(Mv),4),np.uint8);cm[:,:3]=u8(np.sqrt(Mc));cm[:,3]=u8(np.where(Mm>0,.75+.25*Mm,mol*.5))   # >=.75 metal; senao molhado*.5
-vs=u8(vis);bo=np.zeros((len(Mv),4),np.uint8);bo[:,:2]=Mo[:,:2];bo[:,2]=u8(Mo[:,2])
+vs=u8(vis);bo=np.zeros((len(Mv),4),np.uint8);bo[:,:2]=Mo[:,:2];bo[:,2]=u8(Mo[:,2]);bo[:,3]=Mb*255
 bnq=np.zeros((len(Mv),4),np.int8);bnq[:,:3]=i8(bn)
 S={'pos':qp,'nor':nl,'uv':qu,'cor':cm,'vis':vs,'osso':bo,'dob':bnq}
 for k,a in S.items(): a.tofile(OUT+f's_{k}.bin')
@@ -240,7 +276,13 @@ meta['fios']=dict(n=n,levas=cont,min=flo.tolist(),max=fhi.tolist(),passo=float(e
 _os=lambda PIV: [dict(nome=a,piv=[round(float(x),4) for x in p],eixo=[round(float(x),4) for x in e]) for a,p,e in zip(OS,PIV,EIX)]
 _B=_R('y',math.degrees(L.EYAW))@_R('x',math.degrees(L.EPIT))@_R('z',math.degrees(L.EROLL));BS=[PO[3][:3,:3]@np.diag([q,1,1])@_B for q in (1,-1)]
 meta['olho']=dict(raio=L.ER*sc,pos=[p.tolist() for p in OP],base=[b.T.ravel().tolist() for b in BS])
-PIV=[(PO[PAI] @np.r_[p,1.])[:3].tolist() for p,PAI in zip(PIV,[0,0,0,2,3,3]+[0]*10)]
+PIV=[(PO[PAI] @np.r_[p,1.])[:3].tolist() for p,PAI in zip(PIV,[0,0,0,2,3,3]+[0]*10+[3,16])];EIX[16]=EIX[17]=(PO[3][:3,:3]@np.array([1.,0,0])).tolist()
 meta['luz']={k:dict(pos=a[0].tolist()) for k,a in LUZ.items()}
-meta['ossos']=_os(PIV);json.dump(meta,open(OUT+'lobo.json','w'))
+meta['ossos']=_os(PIV)
+def _pt(nome,p,osso,raio,mao=False): return dict(nome=nome,p=[round(float(x),3) for x in (PO[osso]@np.r_[np.array(p,float) if mao else np.array(p,float)*sc+CB,1.])[:3]],osso=osso,raio=raio)
+_mj=lambda p: L.abre(np.array([p],float))[0]
+meta['pontos']=[_pt('nariz',(0,-.5,15.2),3,2.6),_pt('focinho',(0,1.2,9.5),3,3.6),_pt('testa',(0,5.0,2.2),3,4.4),_pt('topo',(0,7.2,-3.5),3,5.6),_pt('orelhaE',(6.6,9.6,-5.0),4,4.6),_pt('orelhaD',(-6.6,9.6,-5.0),5,4.6),_pt('olhoE',(3.7,1.6,4.0),3,2.0),_pt('olhoD',(-3.7,1.6,4.0),3,2.0),_pt('bochechaE',(7.2,-2.8,-1.5),3,4.6),_pt('bochechaD',(-7.2,-2.8,-1.5),3,4.6),_pt('queixo',_mj((0,-5.9,11.0)),16,3.2),_pt('peito',(-2.,100.,13.),1,11.,True),_pt('ombroE',(22.,103.,3.),1,11.,True),_pt('ombroD',(-24.,103.,3.),1,11.,True)]
+for m in range(2):
+    c_=np.mean([PIV[6+m*5+k] for k in range(4)],0);meta['pontos'].append(_pt('mao'+'ED'[m],c_+np.array([0,1.,1.5]),0,8.,True))
+json.dump(meta,open(OUT+'lobo.json','w'))
 print('levas',cont,'pronto',f'{time.time()-t0:.0f}s')
