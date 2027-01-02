@@ -1,72 +1,80 @@
 # Sala RPG
 
-RPG de mesa em 3D: você senta na mesa, na sua cadeira, e joga com os amigos.
+RPG de mesa em 3D: cada um abre no seu celular, escolhe um bicho, senta numa cadeira e joga junto. A história sai da cabeça do mestre.
 
-**Abrir a sala:** https://juvent00.github.io/SALARPG/
+**Jogar:** https://juvent00.github.io/SALARPG/
 
-**Conversar com o lobo:** https://juvent00.github.io/SALARPG/lobo.html
+![A mesa vista da cabeceira do mestre, com dez bichos sentados e um D20 mostrando 20](capa.jpg)
 
-![O lobo sentado do outro lado da mesa, à luz de vela](capa.jpg)
+## Como jogar
+
+1. Toca em **Jogar** e depois em **Criar mesa**. Quem cria é o mestre.
+2. Passa o código de 5 letras pra galera, ou aperta **Chamar** e manda o link no grupo.
+3. Cada um escolhe o bicho, põe o nome, aceita os termos e toca numa cadeira livre.
+4. Na mesa: arrasta pra olhar em volta, toca num dado pra jogar e escreve embaixo pra conversar.
+
+Fechou o jogo? É só abrir de novo: você volta pra mesma cadeira. Trocou de celular? O **código de volta** (tipo `LOBO-7K3F`, aparece tocando no nome da mesa) devolve o seu lugar.
 
 ## Em que pé está
 
-- [x] Sala com a mesa, as dez cadeiras, a cadeira do mestre, a lareira e a janela com chuva
-- [x] Lobo sentado: pelo fio a fio, olho que te acompanha, mão com garra, roupa costurada
-- [x] Lobo que fala: boca com dente e língua, reage ao toque, ouve pelo microfone e pensa com o Bispo
-- [x] Regras do banco escritas e testadas (desligadas por enquanto)
-- [ ] Os outros bichos, depois que o lobo for aprovado
-- [ ] Entrar na sala por código, sentar, chat e dados
+- [x] Sala com a mesa, as cadeiras entalhadas, a lareira, as velas e a chuva na janela
+- [x] 13 bichos pra escolher e o mestre encapuzado, todos sentados e leves
+- [x] Mesa por código, com até 10 jogadores e o mestre
+- [x] Dados 3D de verdade (D4, D6, D8, D10, D12 e D20), com o mesmo número em todas as telas
+- [x] Conversa por escrito, com o balão em cima de quem falou
+- [x] Mesa salva: cadeira guardada, código de volta, névoa quando o mestre cai, e reconexão sozinha
+- [ ] Voz, com segurar pra falar e controles do mestre (Versão 2)
+- [ ] Ficha livre, bilhete secreto e itens (Versão 3)
+- [ ] Mapa, iniciativa, ficha de monstro, rolagem secreta e trilha sonora (Versão 4)
 
-## Como mexer na sala
+## Antes de chamar a galera: ligar as regras do banco
 
-Arrasta pra olhar em volta e abre dois dedos pra chegar perto. Os botões **Rosto**, **Mãos** e **Roupa** levam a câmera até o lobo. O botão de ajustes, no alto, troca a qualidade e mostra quantos quadros por segundo o celular está fazendo.
-
-## O lobo que conversa
-
-![O lobo de boca aberta, falando](capa-lobo.jpg)
-
-Encosta nele: nariz, orelha, olho, queixo, cafuné. Toca no selo de cera pra falar, ou na pena pra escrever. Ele também obedece ordem curta: **rosna, uiva, boceja, espirra, ri, fareja, pisca, dorme**.
-
-Pra conversar de verdade ele precisa de uma cabeça, que é o Bispo rodando no tablet. Como ligar: [bispo/LEIA.md](bispo/LEIA.md).
-
-## Regras do banco
-
-O arquivo `database.rules.json` já está pronto. **Ele não faz nada sozinho:** o banco continua no modo teste até alguém publicar as regras no Firebase. A hora de ligar é antes de chamar a galera, quando o jogo já tiver a entrada por código.
+Hoje o banco está no **modo teste**: qualquer pessoa que ache o endereço consegue ler e apagar. O modo teste vence sozinho no fim de janeiro de 2027, e aí o jogo para de salvar até as regras serem ligadas.
 
 1. No [Firebase](https://console.firebase.google.com/), abre o projeto **salarpg**.
 2. Em **Authentication**, liga o acesso **Anônimo**. As regras só deixam entrar quem tem esse crachá.
 3. Em **Realtime Database**, abre a aba **Regras**.
-4. Apaga o que está lá, cola o conteúdo de `database.rules.json` e aperta **Publicar**.
+4. Apaga o que está lá, cola o conteúdo de [`database.rules.json`](database.rules.json) e aperta **Publicar**.
+
+O jogo percebe sozinho que as regras ligaram. Mesa criada antes disso continua valendo.
 
 O que elas garantem:
 
 - só entra na sala quem tem o código, e ninguém consegue listar as salas dos outros
+- cada um só mexe no que é seu, e só o mestre tira alguém ou apaga a mesa
 - rolagem secreta, bilhete e anotação do mestre ficam numa parte separada, que o celular dos jogadores não consegue ler
-- cada um só mexe no que é seu, e só o mestre dá item, pausa a mesa ou tira alguém
-- quem perder a aba volta pra própria cadeira com o código de volta (tipo `LOBO-7K3F`)
+- código de volta: uma tentativa a cada 3 segundos por aparelho, pra ninguém ficar chutando
 
-`npm run regras` refaz o arquivo e roda os testes no emulador do Firebase.
+## O lobo que conversa
+
+O lobo detalhado, com pelo fio a fio, mora numa página só dele: https://juvent00.github.io/SALARPG/lobo.html
+
+Encosta nele, toca no selo de cera pra falar ou na pena pra escrever. Pra conversar de verdade ele precisa do Bispo rodando no tablet: [bispo/LEIA.md](bispo/LEIA.md).
 
 ## Pra quem for mexer no código
 
 ```
 npm install
 npm run montar     # junta src/ em js/
-npm run conferir   # mexe na sala como se fosse um dedo e confere tudo
-npm run conversa   # conversa com o lobo usando banco, tablet, voz e microfone de mentira
+npm run dados      # joga centenas de dados e confere se o número sorteado fica pra cima
+npm run rede       # cria mesa, senta, cai e volta com vários aparelhos de mentira (precisa do emulador)
+npm run conferir   # joga no navegador com vários celulares ao mesmo tempo (precisa do emulador)
+npm run conversa   # testa a página do lobo
+npm run regras     # refaz as regras do banco e testa no emulador
 ```
+
+O emulador é o do Firebase: `java -jar firebase-database-emulator.jar --host 127.0.0.1 --port 9000`. Pra abrir o jogo usando ele, põe `?banco=127.0.0.1:9000` no endereço local.
 
 | Pasta | O que tem |
 | --- | --- |
-| `src/` | o código das duas páginas. `palco.js` é o motor que elas dividem |
-| `bispo/` | o programa que roda no tablet e empresta a cabeça do Bispo pro lobo |
-| `assets/` | modelos, texturas e luz, já prontos |
+| `src/rpg/` | o jogo: telas (`jogo.js`), rede (`rede.js`), dados (`dados.js`), bichos, sala, câmera e sons |
+| `src/` | as peças que o jogo divide com a página do lobo |
+| `assets/rpg/` | a sala leve e os bichos, já prontos |
 | `js/` | o código montado, que o site usa |
-| `regras/` | de onde saem as regras do banco, e os testes delas |
-| `oficina/` | os programas que esculpem o lobo e a sala |
+| `regras/` e `testes/` | de onde saem as regras do banco, e todos os testes |
+| `oficina/` | os programas que preparam os modelos, a luz, o papel e os retratos |
+| `bispo/` | o programa que roda no tablet e empresta a cabeça do Bispo pro lobo |
 
 ## Créditos
 
-- Texturas, livros, taças, tigela e lampião: [Poly Haven](https://polyhaven.com/) (CC0)
-- Letras: [Grenze Gotisch](https://fonts.google.com/specimen/Grenze+Gotisch) e [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans) (OFL, licenças em `letras/`)
-- Código de terceiros: [three.js](https://threejs.org/) e [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT)
+Os bichos são modelos da comunidade do Sketchfab, com licença CC BY 4.0, modificados pra sentar na mesa. A lista com o nome de cada autor está em [CREDITOS.md](CREDITOS.md) e dentro do jogo, no botão de ajustes.

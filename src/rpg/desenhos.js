@@ -1,0 +1,21 @@
+// Desenhos da interface: o dado em miniatura sai da mesma forma do dado 3D, e os ícones são traço de pena.
+import { Color, Matrix4, Quaternion, Vector3 } from 'three'; import { solido, frente, LADOS } from './dados.js'; import { BICHOS } from './bichos.js';
+const hex = (c, k) => { const f = x => Math.round(255 * Math.min(1, Math.max(0, x * k)) ** (1 / 2.2)); return `rgb(${f(c.r)},${f(c.g)},${f(c.b)})`; };
+const VIRA = { d4: [-.16, .0], d6: [.50, -.62], d8: [.10, -.16], d10: [.10, -.12], d12: [.06, -.10], d20: [.0, .0] };
+export function dadoSVG(t, cor) {
+  const s = solido(t), fr = frente(s, LADOS[t]), R = s.R, q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(fr.u.clone().cross(fr.n), fr.u, fr.n)).invert(), g = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), VIRA[t][0]).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), VIRA[t][1])); q.premultiply(g); const c = new Color(cor), L = new Vector3(-.42, .66, .62).normalize(), p = v => { const a = v.clone().applyQuaternion(q).multiplyScalar(46 / R); return [50 + a.x, 50 - a.y]; }; let o = '', nu = '';
+  const F = s.F.map((f, i) => ({ f, i, n: f.n.clone().applyQuaternion(q) })).filter(x => x.n.z > .02).sort((a, b) => a.n.z - b.n.z);
+  for (const { f, i, n } of F) { const k = .16 + .62 * Math.max(0, n.dot(L)) ** 1.25 + .10 * n.z; o += `<path d="M${f.c.map(j => p(s.v[j]).map(x => x.toFixed(1)).join(' ')).join('L')}Z" fill="${hex(c, k)}"/>`;
+    const poe = (val, m, u, tam) => { const e = p(m), r = u.clone().cross(f.n).applyQuaternion(q), w = u.clone().applyQuaternion(q); nu += `<text transform="matrix(${r.x.toFixed(3)} ${(-r.y).toFixed(3)} ${(-w.x).toFixed(3)} ${w.y.toFixed(3)} ${e[0].toFixed(1)} ${e[1].toFixed(1)})" font-size="${tam}" y="${(tam * .33).toFixed(1)}">${val}</text>`; };
+    if (t === 'd4') { if (n.z > .5) f.c.forEach(j => { const u = s.v[j].clone().sub(f.m).normalize(); poe(j + 1, f.m.clone().addScaledVector(u, s.r * 1.02), u, 21); }); } else if (n.z > .42) { const v = s.val[i]; poe((v === 6 || v === 9) && LADOS[t] > 8 ? v + '.' : v, f.m, f.u, { d6: 44, d8: 32, d10: 28, d12: 29, d20: 21 }[t] * (v > 9 && t !== 'd20' ? .84 : 1)); } }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="${hex(c.clone().lerp(new Color('#fff'), .30), 1)}" stroke-opacity=".62" stroke-width="1.3" stroke-linejoin="round">${o}</g><g fill="#ffe2a2" stroke="#1a0c04" stroke-width="3" stroke-opacity=".72" paint-order="stroke" text-anchor="middle" font-family="Grenze Gotisch,serif" font-weight="500">${nu}</g></svg>`;
+}
+/** retratinho redondo de um bicho, da tira caras.webp */
+export const cara = (b, x = '') => `<i class="cara ${x}" style="--i:${b === 'mestre' ? BICHOS.length : Math.max(0, BICHOS.indexOf(b))}"></i>`;
+const T = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+export const IC = {
+  volta: T('<path d="M14.5 5.500 8 12l6.500 6.500"/>'), som: T('<path d="M4.500 9.500v5h3.500l4.500 3.800V5.700L8 9.500zM16 9a4.200 4.200 0 0 1 0 6M18.600 6.400a8 8 0 0 1 0 11.200"/>'), mudo: T('<path d="M4.500 9.500v5h3.500l4.500 3.800V5.700L8 9.500zM16.500 9.700l4.600 4.600M21.100 9.700l-4.600 4.600"/>'),
+  cheia: T('<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>'), ajustes: T('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  manda: T('<path d="M20 4c-7 .6-12.300 4.400-14.200 11.200L4.500 20M7 14.300c4.300.700 8-.400 9.800-3.300M5.800 15.200c3.600-.2 6.500-2.600 8.200-5.200"/>'), abre: T('<path d="M6.500 14.500 12 9l5.500 5.500"/>'), gente: T('<circle cx="9" cy="8.500" r="3.200"/><path d="M3.500 19c.4-3.600 2.500-5.500 5.500-5.500s5.100 1.900 5.500 5.500M15.500 5.700a3 3 0 0 1 0 5.600M17 13.900c2 .6 3.200 2.300 3.500 5.100"/>'),
+  vela: T('<path d="M9.500 21v-8.500h5V21M8 21h8M12 12.500V10.500"/><path class="fogo" d="M12 9.800c-1.600 0-2.500-1-2.500-2.400C9.500 5.600 11.200 4.700 12 2.500c.8 2.200 2.500 3.100 2.500 4.900 0 1.400-.9 2.400-2.500 2.400z"/>'), convida: T('<path d="M12 15V4M8.200 7.500 12 3.700l3.800 3.800M6.500 11H5.500v9h13v-9h-1"/>'), fecha: T('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'),
+};

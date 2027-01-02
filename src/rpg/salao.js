@@ -35,12 +35,12 @@ void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP); bool folha=vCam==9.,cera=vCam==8.,pano=vCam==16.; if(!gl_FrontFacing&&(folha||vCam==11.)) N=-N; vec3 Ng=N;
   vec3 t=texture(uCor,vec3(vU,vCam)).rgb; t=t*t*(t*.305+.695)*4.; vec3 alb=vC.rgb*vC.rgb*t; vec3 nr=texture(uNr,vec3(vU,vCam)).xyz; N=relevo(N,vP,vU,nr.xy*2.-1.,folha?.6:1.25);
   bool metal=vC.a>.9,vidro=vC.a>.7&&!metal; float brasa=vC.a<.55?vC.a*2.:0.; float rug=clamp(nr.z,.08,1.); if(vidro) rug=.08; if(cera) rug=.42;
-  vec3 e=vE; vec3 esp; vec3 l=acende(vP,Ng,N,V,e,alb,rug,metal?1.:0.,esp); { float li=metal||vidro?14.:1.3*smoothstep(.0,.055,alb.g+.006),me=max(esp.r,max(esp.g,esp.b)); esp*=me>li?li/me:1.; }
+  vec3 e=max(vE,0.); vec3 esp; vec3 l=acende(vP,Ng,N,V,e,alb,rug,metal?1.:0.,esp); { float li=metal||vidro?14.:1.3*smoothstep(.0,.055,alb.g+.006),me=max(esp.r,max(esp.g,esp.b)); esp*=me>li?li/me:1.; }
   float nv=max(dot(N,V),.03); float oc=s01((e.x+e.y+e.z)*3.+.15); vec3 f0=metal?alb:vec3(.04); vec3 F=f0+(max(vec3(1.-rug),f0)-f0)*pow(1.-nv,5.); vec3 env=espelho(reflect(-V,N),rug)*F*oc*(metal?1.25:vidro?1.8:mix(.7,.25,rug));
   vec3 c=(metal?alb*l*.15:alb*l)+esp+env; if(folha) c+=alb*alb*l*1.6; if(pano) c+=alb*l*pow(1.-nv,3.)*.6;
   if(cera){ int s=vP.z<-1.7&&vP.x>0.?10:int(clamp(floor((vP.z+(vP.x<0.?1.469:1.699))/.76),0.,4.))+(vP.x>0.?5:0); vec4 v=uVe[s]; if(v.w>.01){ float d=length((v.xyz-vec3(0.,.018,0.)-vP)*vec3(1.,.62,1.)); c+=vec3(1.,.50,.16)*vC.rgb*uVi.z*v.w*(exp(-d*62.)*1.9+exp(-d*19.)*.20); } }
   if(brasa>0.){ float q=sin(uT*1.3+vP.x*31.+sin(vP.z*23.+uT*.7)*2.)*.5+.5; float b=brasa*(.45+.75*q*q)*(.30+1.25*smoothstep(1.35,.45,t.g)); c+=vec3(1.,.20+.22*b,.02+.05*b*b)*b*b*5.5; }
-  sai=vec4(min(c,vec3(30.)),1.);
+  sai=vec4(clamp(c,0.,30.),1.);
 }`;
 const planoF = tampo => COMUM + LUZES + LUGAR + LUZ + TBN + /* glsl */`
 uniform sampler2DArray uLm; ${tampo ? 'uniform sampler2D uTc,uTn; uniform sampler2DArray uSo; uniform vec4 uDs[12];' : 'uniform sampler2DArray uCor,uNr;'} in vec3 vP,vN,vK; in vec2 vU,vL; flat in float vCam; out vec4 sai;
@@ -55,7 +55,7 @@ void main(){
     float k=1.; for(int i=0;i<12;i++){ vec4 d=uDs[i]; if(d.w<=0.) continue; vec2 p=vP.xz-d.xy; float r=d.w*(1.+d.z*3.2); k*=1.-.80*exp(-dot(p,p)/(r*r)*1.35)/(1.+d.z*d.z*90.); } M*=k; }` : ''}
   vec3 e=vec3(M[0].x+M[0].y,M[0].z,M[0].w+dot(M[1],vec4(1.))+dot(M[2],vec4(1.))+dot(M[3],vec4(1.))); vec3 esp; vec3 l=acende(vP,Ng,N,V,e,alb,rug,0.,esp);
   float nv=max(dot(N,V),.03); vec3 F=vec3(.04)+(max(vec3(1.-rug),vec3(.04))-.04)*pow(1.-nv,5.); vec3 env=espelho(reflect(-V,N),rug)*F*s01((e.x+e.y+e.z)*2.5+.1)*${tampo ? '.9' : '.35'};
-  sai=vec4(alb*l+esp+env,1.);
+  sai=vec4(clamp(alb*l+esp+env,0.,30.),1.);
 }`;
 export async function criaSalao(luz, q) {
   const ts = q.texSala, p = ts <= 512 ? 'p/' : '', novo = { 12: 1, 16: 1 }, N17 = [...Array(17).keys()], arq = (l, i) => (novo[i] ? 'rpg/' : '') + p + l + i + '.webp';
@@ -79,6 +79,9 @@ export async function criaSalao(luz, q) {
   const mp = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: PLANO_V, fragmentShader: planoF(false), uniforms: { ...un, uLm: { value: tLm }, uCor: { value: tCor }, uNr: { value: tNr } } }), uDs = { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) };
   const mt = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: PLANO_V, fragmentShader: planoF(true), uniforms: { ...un, uLm: { value: tLm }, uTc: { value: tex(tc, q.aniso) }, uTn: { value: tex(tn, q.aniso) }, uSo: { value: tSo }, uDs } });
   grupo.add(new THREE.Mesh(faz(cab.planos.filter(p => p.nome !== 'tampo'), false), mp), new THREE.Mesh(faz(cab.planos.filter(p => p.nome === 'tampo'), true), mt));
+  { // madeira escura por baixo das frestas do tampo: sem ela a fresta vira pontinho preto em tela pequena
+    let x0 = 9, x1 = -9, z0 = 9, z1 = -9, y = 9; for (const p of cab.planos) if (p.nome === 'tampo') for (const a of [0, 1]) for (const b of [0, 1]) { const k = [0, 1, 2].map(i => p.o[i] + p.u[i] * a + p.v[i] * b); x0 = Math.min(x0, k[0]); x1 = Math.max(x1, k[0]); z0 = Math.min(z0, k[2]); z1 = Math.max(z1, k[2]); y = Math.min(y, k[1]); } const r = .018, g = new THREE.BufferGeometry(); y -= .006; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x0 + r, y, z0 + r, x0 + r, y, z1 - r, x1 - r, y, z1 - r, x1 - r, y, z0 + r]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    grupo.add(new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: G, uniforms: { uVp: un.uVp, uW: un.uW }, side: THREE.DoubleSide, vertexShader: 'uniform mat4 viewMatrix,projectionMatrix; in vec3 position; out vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: COMUM + 'uniform vec4 uVp[3],uW[4]; in vec3 vP; out vec4 sai; void main(){ float l=.10+.16/(1.+.5*(vP.z+1.9)*(vP.z+1.9)); for(int i=0;i<3;i++){ vec3 d=uVp[i].xyz-vP; l+=uVp[i].w*.060/(dot(d,d)+.03); } sai=vec4(vec3(.30,.135,.045)*min(l,1.5)*.62,1.); }' }))); }
   const [W0, W1, H0, H1] = cab.jan, gj = new THREE.BufferGeometry(); gj.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-3.07, H0, W1, -3.07, H0, W0, -3.07, H1, W0, -3.07, H1, W1]), 3)); gj.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); gj.setIndex([0, 1, 2, 0, 2, 3]);
   const mj = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: 'uniform mat4 viewMatrix,projectionMatrix; in vec3 position; in vec2 uv; out vec3 vP; out vec2 vU; void main(){vP=position;vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: JAN_F, uniforms: { uT: un.uT, uRaio: { value: 0 }, uCam: luz.uCam }, side: THREE.DoubleSide }); grupo.add(new THREE.Mesh(gj, mj));
   /** f = os dois lados da lareira, j = janela, v = força das onze velas, l = lampiões */

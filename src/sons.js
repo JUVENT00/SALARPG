@@ -1,9 +1,9 @@
 // Os sons do lobo e da lareira, calculados amostra por amostra: pulso de garganta, sopro e ressonância de focinho. Nenhum arquivo de áudio.
 const PI2 = 6.283185307, liga = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** interpola uma lista [tempo, valor, tempo, valor...] */
-const curva = (p, t) => { if (t <= p[0]) return p[1]; for (let i = 2; i < p.length; i += 2) if (t < p[i]) { const k = (t - p[i - 2]) / (p[i] - p[i - 2]); return p[i - 1] + (p[i + 1] - p[i - 1]) * k * k * (3 - 2 * k); } return p[p.length - 1]; };
+export const curva = (p, t) => { if (t <= p[0]) return p[1]; for (let i = 2; i < p.length; i += 2) if (t < p[i]) { const k = (t - p[i - 2]) / (p[i] - p[i - 2]); return p[i - 1] + (p[i + 1] - p[i - 1]) * k * k * (3 - 2 * k); } return p[p.length - 1]; };
 /** ressonância: um pedaço do focinho que vibra na frequência f */
-class Res { constructor(f, l, g) { this.f = f; this.l = l; this.g = g; this.a = this.b = 0; } vai(x, sr, esc = 1) { const r = Math.exp(-Math.PI * this.l / sr), w = PI2 * this.f * esc / sr, y = (1 - r) * Math.sqrt(1 - 2 * r * Math.cos(2 * w) + r * r) * x + 2 * r * Math.cos(w) * this.a - r * r * this.b; this.b = this.a; this.a = y; return y * this.g; } }
+export class Res { constructor(f, l, g) { this.f = f; this.l = l; this.g = g; this.a = this.b = 0; } vai(x, sr, esc = 1) { const r = Math.exp(-Math.PI * this.l / sr), w = PI2 * this.f * esc / sr, y = (1 - r) * Math.sqrt(1 - 2 * r * Math.cos(2 * w) + r * r) * x + 2 * r * Math.cos(w) * this.a - r * r * this.b; this.b = this.a; this.a = y; return y * this.g; } }
 /** garganta: f = altura no tempo, forca = volume no tempo, sopro = ar junto, rouco = tremida do pulso, treme = [vezes por segundo, quanto] */
 function garganta(sr, dur, { f, forca, sopro = .1, rouco = .01, treme, dobra = 0, boca, abre, agudo = .5, dureza = 1.2, lab = .97 }) {
   const n = sr * dur | 0, o = new Float32Array(n), R = boca.map(b => new Res(...b)); let fase = 0, jit = 1, am = 1, par = 1, lp = 0, tr = Math.random() * 6, ruido = 0, y0 = 0;
@@ -16,9 +16,9 @@ function garganta(sr, dur, { f, forca, sopro = .1, rouco = .01, treme, dobra = 0
   } let p = 0; for (const x of o) p = Math.max(p, Math.abs(x)); for (let i = 0; i < n; i++) o[i] = Math.tanh(o[i] / (p || 1) * dureza); return o;
 }
 /** ar passando: sem voz, só sopro com ressonância */
-function ar(sr, dur, { forca, boca, abre }) { const n = sr * dur | 0, o = new Float32Array(n), R = boca.map(b => new Res(...b)); for (let i = 0; i < n; i++) { const t = i / sr, x = Math.random() * 2 - 1, e = abre ? curva(abre, t) : 1; let y = 0; for (const r of R) y += r.vai(x, sr, e); o[i] = y * curva(forca, t); } return o; }
-const soma = (...p) => { const o = new Float32Array(Math.max(...p.map(x => x.length))); for (const x of p) for (let i = 0; i < x.length; i++) o[i] += x[i]; return o; };
-function nivel(o, alvo) { let p = 0; for (const x of o) p = Math.max(p, Math.abs(x)); const k = alvo / (p || 1); for (let i = 0; i < o.length; i++) o[i] *= k; const f = Math.min(400, o.length >> 2); for (let i = 0; i < f; i++) { o[i] *= i / f; o[o.length - 1 - i] *= i / f; } return o; }
+export function ar(sr, dur, { forca, boca, abre }) { const n = sr * dur | 0, o = new Float32Array(n), R = boca.map(b => new Res(...b)); for (let i = 0; i < n; i++) { const t = i / sr, x = Math.random() * 2 - 1, e = abre ? curva(abre, t) : 1; let y = 0; for (const r of R) y += r.vai(x, sr, e); o[i] = y * curva(forca, t); } return o; }
+export const soma = (...p) => { const o = new Float32Array(Math.max(...p.map(x => x.length))); for (const x of p) for (let i = 0; i < x.length; i++) o[i] += x[i]; return o; };
+export function nivel(o, alvo) { let p = 0; for (const x of o) p = Math.max(p, Math.abs(x)); const k = alvo / (p || 1); for (let i = 0; i < o.length; i++) o[i] *= k; const f = Math.min(400, o.length >> 2); for (let i = 0; i < f; i++) { o[i] *= i / f; o[o.length - 1 - i] *= i / f; } return o; }
 const A = [[640, 110, 9], [1080, 130, 5], [2380, 220, 2.2], [3300, 320, .8]], U = [[430, 80, 10], [820, 110, 3.4], [2250, 220, .7]], M = [[290, 60, 10], [1020, 160, 1.6], [2100, 260, .45]];
 export const SONS = {
   rosna: sr => nivel(garganta(sr, 2.35, { f: [0, 66, .5, 78, 1.3, 72, 2.35, 58], forca: [0, 0, .28, .8, .9, 1, 1.5, .85, 2.3, 0], sopro: .55, rouco: .085, dobra: .45, treme: [26, .55], boca: [[430, 120, 11], [900, 160, 7], [1650, 240, 3.6], [2800, 380, 1.8]], abre: [0, .92, .8, 1.08, 2.3, .95], agudo: .34, dureza: 2.0, lab: .995 }), .62),
@@ -38,14 +38,14 @@ const TAXA = 44100;
 export class Som {
   constructor(ligado) { this.ligado = ligado; this.c = null; this.b = {}; this.d = {}; this.abafa = 1; }
   /** calcula os sons um por um com a página já aberta, pra não engasgar o primeiro toque */
-  prepara() { const n = Object.keys(SONS).find(k => !this.d[k]); if (!n) return; this.onda(n); setTimeout(() => this.prepara(), 140); }
+  prepara(lista = Object.keys(SONS)) { const n = lista.find(k => !this.d[k]); if (!n) return; this.onda(n); setTimeout(() => this.prepara(lista), 140); }
   onda(n) { return this.d[n] || (this.d[n] = SONS[n](TAXA)); }
   acorda() { if (!this.ligado) return; if (this.c) { if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { const c = this.c = new AC({ latencyHint: 'interactive' }); this.m = c.createGain(); this.m.gain.value = .9; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; this.m.connect(comp).connect(c.destination); this.eco = c.createConvolver(); this.eco.buffer = this.sala(); const g = c.createGain(); g.gain.value = .26; this.eco.connect(g).connect(comp); this.gf = c.createGain(); this.gf.gain.value = 0; this.gf.connect(this.m);
       setTimeout(() => this.acende(), 250); document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.ligado) c.resume(); }); } catch (e) { this.c = null; } }
   sala() { const c = this.c, n = c.sampleRate * .55 | 0, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * (.55 - .4 * i / n); d[i] = l * Math.exp(-i / n * 6.2); } } return b; }
   buf(n) { if (!this.b[n]) { const d = this.onda(n), b = this.c.createBuffer(1, d.length, TAXA); b.copyToChannel(d, 0); this.b[n] = b; } return this.b[n]; }
-  toca(nome, vol = 1) { if (!this.ligado || !this.c || !SONS[nome]) return; try { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.buf(nome); s.playbackRate.value = .96 + Math.random() * .08; g.gain.value = vol; s.connect(g); g.connect(this.m); g.connect(this.eco); s.start(); this.ult = [s, g]; s.onended = () => { if (this.ult && this.ult[0] === s) this.ult = null; }; } catch (e) { /* segue mudo */ } }
+  toca(nome, vol = 1, tom = 1) { if (!this.ligado || !this.c || !SONS[nome]) return; try { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.buf(nome); s.playbackRate.value = (.96 + Math.random() * .08) * tom; g.gain.value = vol; s.connect(g); g.connect(this.m); g.connect(this.eco); s.start(); this.ult = [s, g]; s.onended = () => { if (this.ult && this.ult[0] === s) this.ult = null; }; } catch (e) { /* segue mudo */ } }
   /** corta o som que tá tocando, quando ele começa a falar por cima */
   cala() { if (this.ult && this.c) { this.ult[1].gain.setTargetAtTime(0, this.c.currentTime, .05); this.ult = null; } }
   acende() { if (this.nf || !this.c) return; const s = this.nf = this.c.createBufferSource(); s.buffer = this.buf('fogo'); s.loop = true; s.connect(this.gf); s.start(); this.fogo(this.abafa); }

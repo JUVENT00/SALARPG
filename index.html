@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sala RPG</title>
-<meta name="description" content="RPG de mesa em 3D, sentado na mesa com os amigos. Por enquanto: a sala e o lobo.">
+<meta name="description" content="RPG de mesa em 3D, sentado na mesa com os amigos. Cria a mesa, passa o código e escolhe seu bicho.">
 <meta name="theme-color" content="#0b0705">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Sala RPG">
-<meta property="og:description" content="RPG de mesa em 3D, sentado na mesa com os amigos.">
+<meta property="og:description" content="RPG de mesa em 3D. Puxa uma cadeira e escolhe seu bicho.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://juvent00.github.io/SALARPG/">
 <meta property="og:image" content="https://juvent00.github.io/SALARPG/capa.jpg">
@@ -15,36 +18,163 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 4-9 .6 2 1.400 3 2.600 3.600C14 10 14 6 16 2z' fill='%23ff8a2a'/%3E%3Cpath d='M16 14c.6 3 4 4.600 4 8a4 4 0 0 1-8 0c0-3 3-4.600 4-8z' fill='%23ffe2a0'/%3E%3C/svg%3E">
 <link rel="preload" href="letras/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css?v=a3be1c32">
+<link rel="stylesheet" href="jogo.css?v=6bf0ce84">
 </head>
-<body data-fase="espera">
-<canvas id="tela" tabindex="0" aria-label="Sala de taverna em 3D, com um lobo de capa verde sentado do outro lado da mesa"></canvas>
+<body data-fase="espera" data-tela="inicio">
+<canvas id="tela" tabindex="0" aria-label="Taverna em 3D: uma mesa comprida, bichos sentados em volta e o mestre encapuzado na cabeceira"></canvas>
+<div id="sombra" aria-hidden="true"></div>
+<div id="placas" aria-hidden="true"></div>
+<div id="lugares" role="group" aria-label="Cadeiras"></div>
 
-<nav id="vistas" aria-label="Chegar perto">
-  <button type="button" data-vista="sala" aria-pressed="true">Sala</button>
-  <button type="button" data-vista="rosto" aria-pressed="false">Rosto</button>
-  <button type="button" data-vista="maos" aria-pressed="false">Mãos</button>
-  <button type="button" data-vista="roupa" aria-pressed="false">Roupa</button>
-</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="g1" cx=".38" cy=".30" r=".85"><stop offset="0" stop-color="#e2582c"/><stop offset=".45" stop-color="#a92a14"/><stop offset="1" stop-color="#4d0d08"/></radialGradient>
+  <radialGradient id="g2" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="#8f2110"/><stop offset=".8" stop-color="#b23418"/><stop offset="1" stop-color="#6f160b"/></radialGradient>
+  <symbol id="selo" viewBox="0 0 120 120"><path fill="url(#g1)" d="M59 6c9-2 15 4 23 7s18 3 23 12-1 16 3 24 9 15 6 25-13 11-18 18-6 17-16 20-16-4-25-3-16 9-26 5-10-14-16-20S-1 82 3 71s4-15 5-24-2-19 7-25 16-3 24-6 12-8 20-10z"/><circle cx="60" cy="60" r="38" fill="url(#g2)"/><path d="M60 33 83.400 46.500v27L60 87 36.600 73.500v-27zM60 46 73.500 69.500h-27zM60 33v13M60 46l23.400.500M60 46l-23.400.500M73.500 69.500l9.900-23M73.500 69.500l9.900 4M73.500 69.500 60 87M46.500 69.500l-9.900-23M46.500 69.500l-9.900 4M46.500 69.500 60 87" fill="none" stroke="#f08a63" stroke-opacity=".55" stroke-width="2.600" stroke-linejoin="round" transform="translate(-.9 -1.100)"/><path d="M60 33 83.400 46.500v27L60 87 36.600 73.500v-27zM60 46 73.500 69.500h-27zM60 33v13M60 46l23.400.500M60 46l-23.400.500M73.500 69.500l9.900-23M73.500 69.500l9.900 4M73.500 69.500 60 87M46.500 69.500l-9.900-23M46.500 69.500l-9.900 4M46.500 69.500 60 87" fill="none" stroke="#3f0a06" stroke-width="2.800" stroke-linejoin="round"/><path d="M26 47a36 36 0 0 1 48-20" fill="none" stroke="#ffb98a" stroke-opacity=".5" stroke-width="2.200" stroke-linecap="round"/><circle cx="60" cy="60" r="38" fill="none" stroke="#3b0905" stroke-opacity=".55" stroke-width="2"/></symbol>
+</defs></svg>
 
-<div id="cantos">
-  <button type="button" id="cheia" aria-label="Tela cheia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/></svg></button>
-  <button type="button" id="engrenagem" aria-label="Ajustes" aria-expanded="false" aria-controls="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-</div>
-
-<section id="ajustes" aria-label="Ajustes" hidden>
-  <h2>Qualidade</h2>
-  <div class="niveis" role="group" aria-label="Qualidade">
-    <button type="button" data-nivel="alta">Alta</button>
-    <button type="button" data-nivel="media">Média</button>
-    <button type="button" data-nivel="baixa">Baixa</button>
+<header id="topo">
+  <button type="button" id="voltar" class="bic" aria-label="Voltar"></button>
+  <button type="button" id="nomeMesa" aria-label="Ver a mesa: código, quem está e sair"><b></b><span></span></button>
+  <div id="cantos">
+    <button type="button" id="bsom" class="bic" aria-label="Som" aria-pressed="true"></button>
+    <button type="button" id="cheia" class="bic" aria-label="Tela cheia" aria-pressed="false" hidden></button>
+    <button type="button" id="engrenagem" class="bic" aria-label="Ajustes"></button>
   </div>
-  <p>Se travar, baixa um degrau. Trocar recarrega a sala.</p>
-  <p id="fps" aria-live="off"></p>
-  <h2>Créditos</h2>
-  <p>Texturas, livros, taças, tigela e lampião: Poly Haven (CC0). Letras: Grenze Gotisch e Alegreya Sans (OFL).</p>
-</section>
+</header>
 
-<p id="dica">Arrasta pra olhar em volta. Abre dois dedos pra chegar perto.</p>
+<main>
+  <section class="tl" id="t-inicio">
+    <div class="coluna" data-ocupa>
+      <h1>Sala RPG</h1>
+      <p id="chamado" hidden></p>
+      <button type="button" class="lacre" id="jogar"><span>Jogar</span></button>
+      <div id="guardadas"></div>
+    </div>
+  </section>
+
+  <section class="tl" id="t-escolha">
+    <div class="coluna" data-ocupa>
+      <h2>Puxa uma cadeira</h2>
+      <button type="button" class="opcao" id="opCriar"><i class="cara" style="--i:13"></i><span><b>Criar mesa</b><small>Você é o mestre</small></span></button>
+      <button type="button" class="opcao" id="opCodigo"><i class="cara" style="--i:1"></i><span><b>Entrar com código</b><small>O mestre te passa 5 letras</small></span></button>
+    </div>
+  </section>
+
+  <form class="tl" id="t-codigo" novalidate>
+    <div class="folha" data-ocupa>
+      <label for="codigo">Código da mesa</label>
+      <div class="cinco"><b></b><b></b><b></b><b></b><b></b><input id="codigo" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+      <p class="nota">Não tem O, zero, I nem um, pra ninguém confundir.</p>
+      <button class="lacre" id="entrar" disabled><span>Entrar</span></button>
+    </div>
+  </form>
+
+  <form class="tl" id="t-criar" novalidate>
+    <div class="folha" data-ocupa>
+      <label for="mesa">Nome da mesa</label>
+      <input class="campo" id="mesa" maxlength="40" autocomplete="off" placeholder="A cripta do rei sapo" enterkeyhint="next">
+      <label for="nomeM">Seu nome, mestre</label>
+      <input class="campo" id="nomeM" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+      <div class="aceite"><button type="button" role="checkbox" aria-checked="false" class="carimbo" aria-labelledby="ac1"></button><p id="ac1"><span>Li e aceito os</span> <button type="button" class="linha termos">termos e o aviso do Bispo</button></p></div>
+      <button class="lacre" id="abrirMesa" disabled><span>Abrir a mesa</span></button>
+    </div>
+  </form>
+
+  <form class="tl" id="t-vitrine" novalidate>
+    <div id="palquinho">
+      <button type="button" class="seta" id="antes" aria-label="Bicho anterior"></button>
+      <button type="button" class="seta" id="depois" aria-label="Próximo bicho"></button>
+      <div id="quem" aria-live="polite"><h2></h2><p></p></div>
+      <div id="tira" role="group" aria-label="Bichos"></div>
+    </div>
+    <div class="folha" id="ficha" data-ocupa>
+      <label for="nomeJ">Seu nome</label>
+      <input class="campo" id="nomeJ" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+      <div class="aceite"><button type="button" role="checkbox" aria-checked="false" class="carimbo" aria-labelledby="ac2"></button><p id="ac2"><span>Li e aceito os</span> <button type="button" class="linha termos">termos e o aviso do Bispo</button></p></div>
+      <button class="lacre" id="escolher" disabled><span>Escolher a cadeira</span></button>
+      <button type="button" class="linha" id="jaTenho">Já tenho lugar nessa mesa</button>
+    </div>
+  </form>
+
+  <section class="tl" id="t-cadeira"><h2>Toca numa cadeira livre</h2></section>
+
+  <section class="tl" id="t-mesa" aria-label="Mesa">
+    <div id="conversa">
+      <ol id="falas" role="log" aria-label="Conversa da mesa"></ol>
+      <form id="escreve"><button type="button" id="abreFalas" class="bic" aria-label="Ver a conversa toda" aria-expanded="false"></button><input id="texto" maxlength="300" autocomplete="off" placeholder="Fala com a mesa" aria-label="Mensagem pra mesa" enterkeyhint="send"><button class="bic" id="manda" aria-label="Mandar"></button></form>
+    </div>
+    <div id="dados" role="group" aria-label="Rolar dado"></div>
+  </section>
+</main>
+
+<div id="nevoa" role="status"><h2>Esperando o mestre</h2><p></p><button type="button" class="linha">Sair e guardar meu lugar</button></div>
+<p id="rede" role="status" hidden>Reconectando</p>
+<p id="dica"></p>
+<div id="aviso" role="status" aria-live="assertive"></div>
+<div id="trabalho" role="status"><svg viewBox="0 0 26 44" aria-hidden="true"><path d="M13 0c1 9 9 17 9 28 0 9-4 16-9 16s-9-7-9-16C4 17 12 9 13 0z" fill="#ff8f2e"/><path d="M13 14c.6 6 5 10 5 17 0 7-2 12-5 12s-5-5-5-12c0-7 4.400-11 5-17z" fill="#fff0c8"/></svg><p></p></div>
+
+<dialog class="folha" id="d-mesa" aria-labelledby="dm1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola">
+  <h2 id="dm1"></h2>
+  <div class="duas"><div>
+    <p class="rotulo">Código da mesa</p>
+    <div class="fila"><p class="grande" id="dmCodigo"></p><button type="button" class="lacre" id="chamar"><span>Chamar</span></button></div>
+    <p class="rotulo">Seu código de volta</p><p class="media" id="dmVolta"></p>
+    <p class="nota">Trocou de celular ou limpou o navegador? É ele que devolve sua cadeira. Tira print e não passa pra ninguém.</p>
+  </div><div>
+    <p class="rotulo">Na mesa</p><ul id="dmGente"></ul>
+  </div></div>
+  <p class="acaba"><button type="button" class="linha" id="trocarCadeira">Trocar de cadeira</button><button type="button" class="linha" id="sair">Sair e guardar meu lugar</button><button type="button" class="linha perigo" id="entregar"></button></p>
+</div></dialog>
+
+<dialog class="folha" id="d-volta" aria-labelledby="dv1"><button type="button" class="bic fecha" aria-label="Fechar"></button><form class="rola" novalidate>
+  <h2 id="dv1">Voltar pro meu lugar</h2>
+  <label for="cvolta">Código de volta</label><input class="campo" id="cvolta" maxlength="15" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LOBO-7K3F" enterkeyhint="go">
+  <p class="nota">Ele aparece quando você toca no nome da mesa. Perdeu? Pede pro mestre liberar sua cadeira e entra de novo.</p>
+  <button class="lacre" disabled><span>Voltar</span></button>
+</form></dialog>
+
+<dialog class="folha" id="d-novo" aria-labelledby="dn1"><div class="rola">
+  <h2 id="dn1">Guarda esse código</h2><p class="grande" id="dnVolta"></p>
+  <p>É o seu código de volta. Se trocar de celular ou o navegador esquecer de você, ele devolve essa cadeira. Tira print e não passa pra ninguém.</p>
+  <button type="button" class="lacre fecha2"><span>Guardei</span></button>
+</div></dialog>
+
+<dialog class="folha" id="d-termos" aria-labelledby="dt1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola texto">
+  <h2 id="dt1">Termos e aviso do Bispo</h2>
+  <h3>O jogo</h3><p>A Sala RPG é um jogo de graça entre amigos, feito pelo Juvent. Ainda está em teste: pode mudar, sair do ar ou perder uma mesa.</p>
+  <h3>O que fica guardado</h3><p>O nome que você digita, o bicho, a cadeira, o que você escreve na conversa, os dados que rola e se está com o jogo aberto. Fica no Firebase, do Google, nos Estados Unidos. Quem tem o código da mesa vê tudo isso. Mesa que ninguém abre por 30 dias é apagada.</p>
+  <h3>No seu aparelho</h3><p>O jogo guarda os códigos das suas mesas e as suas preferências, pra você voltar pro mesmo lugar.</p>
+  <h3>O Bispo</h3><p>O Bispo é a inteligência artificial do Juvent. O plano é ele acompanhar as partidas em segundo plano, pra aprender como funciona uma mesa. Hoje isso está desligado: ele não lê, não ouve e não grava nada daqui. Antes de ligar, o jogo avisa e pergunta de novo, e um símbolo dele fica aceso na sala enquanto estiver gravando.</p>
+  <h3>Combinados</h3><p>Não escreve senha, documento nem endereço. Enquanto o jogo está em teste o banco está aberto, e gente de fora pode conseguir ler. Respeita a galera: o mestre pode tirar alguém da mesa. Se você é menor de idade, joga com o ok de quem cuida de você.</p>
+  <h3>Quer apagar?</h3><p>Entregar a cadeira apaga seu jogador na hora. O mestre pode apagar a mesa toda, com a conversa junto.</p>
+  <button type="button" class="lacre" id="aceitar"><span>Aceitar</span></button>
+</div></dialog>
+
+<dialog class="folha" id="ajustes" aria-labelledby="da1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola">
+  <h2 id="da1">Qualidade</h2>
+  <div class="niveis" role="group" aria-label="Qualidade"><button type="button" data-nivel="alta">Alta</button><button type="button" data-nivel="media">Média</button><button type="button" data-nivel="baixa">Baixa</button></div>
+  <p class="nota">Se travar, baixa um degrau. Trocar recarrega a sala e você volta pro mesmo lugar.</p><p class="nota" id="fps"></p>
+  <p class="acaba"><button type="button" class="linha termos">Termos e aviso do Bispo</button><a class="linha" href="lobo.html">Conversar com o lobo</a></p>
+  <h2>Quem fez os bichos</h2>
+  <p class="nota">Modelos do Sketchfab, licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>, modificados pra sentar na mesa e rodar no celular.</p>
+    <ul class="creditos">
+      <li>Lobo bárbaro: <a href="https://sketchfab.com/3d-models/3de971e9eb4c4ae3a35d455400449934" target="_blank" rel="noopener">Werewolf rigged</a>, de cmhg19</li>
+      <li>Raposa: <a href="https://sketchfab.com/3d-models/34965586f4e44716a2d756eaeb8a75d9" target="_blank" rel="noopener">Fox Mage Character</a>, de MasterVi</li>
+      <li>Corvo: <a href="https://sketchfab.com/3d-models/12ed026d2a3046bc92a583f2361a186e" target="_blank" rel="noopener">Kenku character model</a>, de Ruby Shaw</li>
+      <li>Sapo: <a href="https://sketchfab.com/3d-models/97c5bea3f4e440feb3800512265aad10" target="_blank" rel="noopener">froggy king</a>, de GAM-DES</li>
+      <li>Panda: <a href="https://sketchfab.com/3d-models/6a6c413f3ab84e1ea9d4755c12145af4" target="_blank" rel="noopener">Qian The Shopkeeper Panda</a>, de tvanbreda</li>
+      <li>Coelho: <a href="https://sketchfab.com/3d-models/09c2cbcda7884490a7b927acd14f2ca1" target="_blank" rel="noopener">Rabbit Traveler</a>, de SamTheCaribbean</li>
+      <li>Rato: <a href="https://sketchfab.com/3d-models/f5843cae2392474181f7ffb25bfdaa17" target="_blank" rel="noopener">Mouse Warrior</a>, de Emily Blane, da arte de Alex Beard</li>
+      <li>Tartaruga: <a href="https://sketchfab.com/3d-models/01f8b6fc59ad45a9817715d999ab6078" target="_blank" rel="noopener">Turtle Monk A Pose</a>, de magiccc, da arte de Steven Yaffe</li>
+      <li>Lagarto: <a href="https://sketchfab.com/3d-models/3f894a8e1e444b5c8345bd7616b90b6b" target="_blank" rel="noopener">Lizard Man - Hashanass</a>, de Ian Miller</li>
+      <li>Gato: <a href="https://sketchfab.com/3d-models/e9e54bfcab2345ccb2877b33018f6324" target="_blank" rel="noopener">Pirate Cat Mırmır</a>, de Salim Balçık</li>
+      <li>Javali: <a href="https://sketchfab.com/3d-models/e6ad9f46ede0475fb5821b5c12d9c648" target="_blank" rel="noopener">Pigrate</a>, de Luan.Pezzatti</li>
+      <li>Touro: <a href="https://sketchfab.com/3d-models/d561244fc51e47259ba4e2716371a230" target="_blank" rel="noopener">Bull Man</a>, de bullwa</li>
+      <li>Lobo xamã: <a href="https://sketchfab.com/3d-models/e0d51289a34c4052bcb12db375ed1e14" target="_blank" rel="noopener">Tribal Wolf</a>, de stefanialilith</li>
+      <li>Mestre: <a href="https://sketchfab.com/3d-models/2caff2cc0d2041f8ad0536951ea8c3b0" target="_blank" rel="noopener">Reaper</a>, de jeffeled</li>
+    </ul>
+  <p class="nota">Texturas e objetos da sala: Poly Haven (CC0). Letras: Grenze Gotisch e Alegreya Sans (OFL).</p>
+</div></dialog>
 
 <div id="espera">
   <h1>Sala RPG</h1>
@@ -54,6 +184,6 @@
 
 <div id="erro" role="alert"><h2></h2><p></p><button type="button"></button></div>
 <noscript><p style="position:absolute;inset:0;display:grid;place-content:center">A sala precisa de JavaScript ligado.</p></noscript>
-<script type="module" src="js/principal.js?v=ad13e6cf"></script>
+<script type="module" src="js/jogo.js?v=a6522d84"></script>
 </body>
 </html>

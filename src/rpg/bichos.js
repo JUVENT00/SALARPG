@@ -9,8 +9,9 @@ export const ELENCO = {
   sapo: { nome: 'Sapo', classe: 'rei', cor: '#8fd06a', volta: 'SAPO' }, panda: { nome: 'Panda', classe: 'mercador', cor: '#ffd75a', volta: 'PANDA' }, coelho: { nome: 'Coelho', classe: 'viajante', cor: '#f2a3b8', volta: 'COELHO' },
   rato: { nome: 'Rato', classe: 'lanceiro', cor: '#e0a878', volta: 'RATO' }, tartaruga: { nome: 'Tartaruga', classe: 'monge', cor: '#f08a78', volta: 'TARTARUGA' }, lagarto: { nome: 'Lagarto', classe: 'soldado', cor: '#c3c94e', volta: 'LAGARTO' },
   gato: { nome: 'Gato', classe: 'pirata', cor: '#ff7266', volta: 'GATO' }, javali: { nome: 'Javali', classe: 'capitão', cor: '#9fe07a', volta: 'JAVALI', olho: 2.4 }, touro: { nome: 'Touro', classe: 'minotauro', cor: '#ff6a4a', volta: 'TOURO', olho: 3 }, xama: { nome: 'Lobo', classe: 'xamã', cor: '#8fd8c8', volta: 'XAMA', olho: .7 },
+  mestre: { nome: 'Mestre', classe: '', cor: '#ffcf87', dado: '#4a1228', volta: 'MESTRE' },
 };
-export const BICHOS = Object.keys(ELENCO);
+export const BICHOS = Object.keys(ELENCO).filter(n => n !== 'mestre');
 const V = NL => COMUM + /* glsl */`
 #define NL ${NL}
 uniform vec3 uMin,uExt; uniform mat4 uMundo,viewMatrix,projectionMatrix; uniform vec4 uOsso[27]; uniform vec3 uLp[NL];
@@ -43,7 +44,7 @@ void main(){
   float ao=mix(.30,1.,vA)*mix(.72,1.,s01(Ng.y*.5+.5)); vec3 am=ambiente(N)*ao; vec3 Fe=f0+(max(vec3(1.-rug),f0)-f0)*pow(1.-nv,5.),env=espelho(reflect(-V,N),rug)*Fe*ao*mix(mix(.9,.35,rug),1.3,met)*(1.+olho*1.6);
   vec3 c=alb*(dif*1.12+am)*(1.-met*.88)+min(esp,vec3(9.))*mix(1.,1.,met)+env; c+=alb*(am*1.6+dif*.35)*pow(1.-nv,3.)*(1.-met)*.55;
   float luma=max(alb.r,max(alb.g,alb.b)); c+=alb*olho*uAceso*smoothstep(.05,.30,luma)*(1.+.12*sin(uT*3.1)); c+=vec3(1.,.34,.05)*brasa*7.;
-  sai=vec4(c,1.);
+  sai=vec4(clamp(c,0.,30.),1.);
 }`;
 const fila = new Map();
 /** baixa um bicho uma vez só; quem pedir de novo ganha o mesmo */
@@ -54,7 +55,7 @@ export function carregaBicho(nome, q) {
     const g = new THREE.BufferGeometry(); for (const [k, nn] of [['pos', 4], ['nor', 4], ['uv', 2], ['peso', 4], ['v0', 4], ['v1', 4], ['v2', 4]]) g.setAttribute(k, attr(m[k], nn, true)); g.setAttribute('osso', attr(m.osso, 4, false)); g.setIndex(attr(m.idx, 1)); return { cab: m.cab, g, c: await T(c), n: await T(n), sombra: m.sombra };
   })().catch(e => { fila.delete(nome); throw e; })); return fila.get(nome);
 }
-const progs = {}, olha = (o, i) => o && o[i];
+const progs = {}, guardado = {}, olha = (o, i) => o && o[i];
 // continhas de ossos (vetor de 3, matriz de 9 por linha)
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], som = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], tam = a => Math.sqrt(dot(a, a)), nrm = a => { const l = tam(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]], mm = (a, b) => { const r = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return r; };
@@ -67,7 +68,7 @@ export class Bicho {
     const Oe = [], Ol = []; for (let i = 0; i < 2; i++) { const e = ol[i]; if (e) { Oe.push(new THREE.Vector3(...e.c), new THREE.Vector3(...e.n), new THREE.Vector3(...e.cor)); Ol.push(new THREE.Vector4(1 / e.r[0], 1 / e.r[1], Math.max(...e.r), 0)); } else { Oe.push(new THREE.Vector3(), new THREE.Vector3(0, 0, 1), new THREE.Vector3()); Ol.push(new THREE.Vector4()); } }
     this.ossos = Array.from({ length: 27 }, (_, i) => new THREE.Vector4(i % 3 === 0 ? 1 : 0, i % 3 === 1 ? 1 : 0, i % 3 === 2 ? 1 : 0, 0)); this.mundo = new THREE.Matrix4(); this.Lp = Array.from({ length: NL }, () => new THREE.Vector3(0, 1, 0)); this.Lc = Array.from({ length: NL }, () => new THREE.Vector3()); this.SH = Array.from({ length: 9 }, () => new THREE.Vector3());
     this.un = { uCam: luz.uCam, uAmb: luz.uAmb, uAmbF: luz.uAmbF, uLp: { value: this.Lp }, uLc: { value: this.Lc }, uSH: { value: this.SH }, uMin: { value: c.min }, uExt: { value: c.max.map((v, i) => v - c.min[i]) }, uMundo: { value: this.mundo }, uOsso: { value: this.ossos }, uC: { value: d.c }, uN: { value: d.n }, uOe: { value: Oe }, uOl: { value: Ol }, uPisca: { value: 0 }, uAceso: { value: (ELENCO[nome] || {}).olho || 0 }, uPrim: { value: 0 }, uSurge: { value: 1 }, uSono: { value: 0 }, uT: luz.uT };
-    this.mat = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: progs[k][0], fragmentShader: progs[k][1], uniforms: this.un, side: THREE.DoubleSide }); this.raiz = new THREE.Group(); this.raiz.matrixAutoUpdate = false; const me = this.malha = new THREE.Mesh(d.g, this.mat); me.frustumCulled = false; this.raiz.add(me); if (c.brasa) this.brasas(c.brasa, luz);
+    this.mat = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: progs[k][0], fragmentShader: progs[k][1], uniforms: this.un, side: THREE.DoubleSide }); guardado[k] = guardado[k] || this.mat; this.fixo = guardado[k] === this.mat; this.raiz = new THREE.Group(); this.raiz.matrixAutoUpdate = false; const me = this.malha = new THREE.Mesh(d.g, this.mat); me.frustumCulled = false; this.raiz.add(me); if (c.brasa) this.brasas(c.brasa, luz);
     this.s = { resp: sorte(0, 9), rit: sorte(.85, 1.15), yaw: 0, pit: 0, rol: 0, vy: 0, vp: 0, alvo: null, ate: 0, pisca: sorte(1, 5), pk: 0, sem: sorte(0, 99), joga: -1, fala: 0, sono: 0, querSono: 0, surge: 1, tremor: 0 }; this.lugar = -1; this.olha = null; this.cab = [0, 1.2, 0];
     // medidas do braço
     for (const l of 'ED') { const S = this.J['braco' + l], E = this.J['ante' + l], W = this.J['mao' + l]; this['b' + l] = { S, E, W, P: this.J['ponta' + l], l1: tam(sub(E, S)), l2: tam(sub(W, E)) }; }
@@ -106,7 +107,8 @@ export class Bicho {
     if (s.joga >= 0) { s.joga += dt; if (s.joga > 1.3) s.joga = -1; }
   }
   poe(i, R, j, n) { const o = this.ossos, k = i * 3; for (let r = 0; r < 3; r++) o[k + r].set(R[r * 3], R[r * 3 + 1], R[r * 3 + 2], n[r] - (R[r * 3] * j[0] + R[r * 3 + 1] * j[1] + R[r * 3 + 2] * j[2])); }
-  solta() { this.mat.dispose(); this.raiz.removeFromParent(); }
+  // o primeiro material de cada tipo nunca é jogado fora: é ele que mantém o programa da placa de vídeo pronto pros próximos
+  solta() { if (!this.fixo) this.mat.dispose(); this.raiz.removeFromParent(); }
 }
 /** escolhe as luzes de cada lugar: lareira, janela e as velas mais fortes dali; o resto entra somado no ambiente */
 export function ilumina(b, S, C, NL) {

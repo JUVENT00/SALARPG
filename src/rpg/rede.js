@@ -82,5 +82,7 @@ export class Mesa {
   async tira(j) { const n = this.cadeiraDe(j); try { await prazo(update(this.no(), { [`donos/${j}`]: null, [`jogadores/${j}`]: null, [`presenca/${j}`]: null, ...(n >= 0 ? { [`cadeiras/${n}`]: null } : {}) })); } catch (e) { rede(e); } }
   /** sai e a cadeira continua guardada. deVez = entrega a cadeira */
   async sai(deVez) { this._saindo = true; const j = this.eu, P = j && this.no('presenca/' + j); try { if (j) { await prazo(onDisconnect(P).cancel(), 2500); if (deVez && !this.souMestre) { const n = this.minha; await prazo(update(this.no(), { [`donos/${j}`]: null, [`jogadores/${j}`]: null, [`presenca/${j}`]: null, ...(n >= 0 ? { [`cadeiras/${n}`]: null } : {}) }), 6000); } else await prazo(set(P, { on: false, sinal: ts() }), 2500); } } catch (e) { if (deVez) { this._saindo = false; rede(e); } } this.solta(); }
+  /** só o mestre: apaga a mesa toda, com conversa, dados e segredos */
+  async apaga() { const c = this.c; this._saindo = true; try { if (this.eu) await prazo(onDisconnect(this.no('presenca/' + this.eu)).cancel(), 2500).catch(() => { }); await prazo(update(ref(c.db), { [`segredos/${this.codigo}`]: null, [`salas/${this.codigo}`]: null, [`uso/${this.codigo}`]: null })); } catch (e) { this._saindo = false; rede(e); } this.solta(); }
   solta() { this._saindo = true; this._solta.splice(0).forEach(f => f()); clearInterval(this._bate); clearInterval(this._olha); clearInterval(this._marca); }
 }

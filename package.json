@@ -6,7 +6,9 @@
     "montar": "node monta.mjs",
     "conferir": "node testes/confere.mjs",
     "conversa": "node testes/conversa.mjs",
-    "regras": "node regras/gera.mjs && node regras/testa.mjs"
+    "regras": "node regras/gera.mjs && node regras/testa.mjs",
+    "dados": "node testes/dado.mjs 300",
+    "rede": "node testes/rede.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
