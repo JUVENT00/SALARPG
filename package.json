@@ -10,7 +10,9 @@
     "dados": "node testes/dado.mjs 300",
     "rede": "node testes/rede.mjs",
     "partida": "node testes/partida.mjs",
-    "sistema": "node testes/sistema.mjs"
+    "sistema": "node testes/sistema.mjs",
+    "mestre": "node testes/mestre.mjs",
+    "voz": "node testes/voz.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

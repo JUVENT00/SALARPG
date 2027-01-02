@@ -15,6 +15,8 @@ RPG de mesa em 3D: cada um abre no seu celular, escolhe um bicho, senta numa cad
 5. O mestre toca em **Painel do mestre**, escolhe uma aventura e vai lendo. O painel diz o que ler, que teste pedir e o que acontece depois.
 6. Na mesa: arrasta pra olhar em volta, toca num dado pra jogar e escreve embaixo pra conversar.
 
+Pra falar, cada um toca no botão redondo do microfone e entra na voz. Se a voz de alguém não chegar, essa pessoa abre o [teste da voz](https://juvent00.github.io/SALARPG/voz.html), que confere a internet e o microfone.
+
 Nunca mestrou? Começa por **O Barril que Ronca**: dura mais ou menos 1 hora e foi feita pra isso.
 
 Fechou o jogo? É só abrir de novo: você volta pra mesma cadeira. Trocou de celular? O **código de volta** (tipo `LOBO-7K3F`, aparece tocando no nome da mesa) devolve o seu lugar.
@@ -31,7 +33,7 @@ Fechou o jogo? É só abrir de novo: você volta pra mesma cadeira. Trocou de ce
 - [x] 58 itens com desenho próprio, mochila, equipar, usar, passar pra alguém, carta deslizando na mesa e loja do mercador
 - [x] 3 aventuras prontas (1 hora, quase 2 horas e umas 2 horas e meia), com texto pra ler, testes, segredos, tesouro e dica pra quem travar
 - [x] Combate com iniciativa, fila de vez, golpe automático, vida do monstro escondida, bicho caído na mesa, experiência e ouro
-- [ ] Voz, com segurar pra falar e controles do mestre
+- [x] Voz direta entre os aparelhos: segurar pra falar, volume de cada um, o mestre cala e solta, três modos e votação
 - [ ] Bilhete secreto, rolagem secreta, mapa e trilha sonora
 
 ## Antes de chamar a galera: ligar as regras do banco
@@ -69,6 +71,8 @@ npm run dados      # joga centenas de dados e confere se o número sorteado fica
 npm run rede       # cria mesa, senta, cai e volta com vários aparelhos de mentira (precisa do emulador)
 npm run conferir   # joga no navegador com vários celulares ao mesmo tempo (precisa do emulador)
 npm run partida    # joga uma partida inteira: ficha, item, loja, teste e combate até o fim (precisa do emulador)
+npm run mestre     # o resto do que o mestre precisa: derrota, bomba, gente que chega e sai no meio, aventura até o fim
+npm run voz        # liga a voz de verdade entre quatro aparelhos, com microfone de mentira
 npm run sistema    # confere as contas do jogo e joga milhares de brigas de mentira pra medir a dificuldade
 npm run conversa   # testa a página do lobo
 npm run regras     # refaz as regras do banco e testa no emulador

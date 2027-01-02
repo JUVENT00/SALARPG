@@ -1,13 +1,6 @@
 // A voz da mesa. Cada aparelho fala direto com os outros (WebRTC); o banco só serve pra eles se acharem.
 // Quem não deixa usar o microfone continua ouvindo. Quem está calado pelo mestre é calado em todos os aparelhos, não só no dele.
-import { ref, update, remove, push, set, onValue, onChildAdded, onDisconnect, serverTimestamp, get } from 'firebase/database';
-/** quando o caminho direto falha (4G e 5G), a voz passa por um retransmissor. o segredo abaixo é público, publicado pelo próprio Open Relay */
-const RELE = { casa: 'staticauth.openrelay.metered.ca', segredo: 'openrelayprojectsecret' }, STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
-async function caminhos() {
-  const L = [{ urls: STUN }]; try { const u = `${Math.floor(Date.now() / 1000) + 43200}:mesa`, e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(RELE.segredo), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']), s = new Uint8Array(await crypto.subtle.sign('HMAC', k, e.encode(u))), senha = btoa(String.fromCharCode(...s)); L.push({ urls: [`turn:${RELE.casa}:80`, `turn:${RELE.casa}:443`, `turn:${RELE.casa}:443?transport=tcp`, `turns:${RELE.casa}:443?transport=tcp`], username: u, credential: senha }); } catch (e) { /* sem criptografia no navegador: segue só com o caminho direto */ } return L;
-}
-/** confere, sem ligar pra ninguém, se este aparelho acha o caminho direto e o retransmissor */
-export async function prova() { const r = { direto: false, rele: false }, pc = new RTCPeerConnection({ iceServers: await caminhos() }); return new Promise(async ok => { const fim = () => { clearTimeout(k); pc.onicecandidate = pc.onicegatheringstatechange = null; pc.close(); ok(r); }, k = setTimeout(fim, 9000); pc.onicecandidate = e => { const t = e.candidate && e.candidate.candidate && (/ typ (\w+)/.exec(e.candidate.candidate) || [])[1]; if (t === 'srflx' || t === 'prflx') r.direto = true; if (t === 'relay') r.rele = true; if (r.direto && r.rele) fim(); }; pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') fim(); }; try { pc.addTransceiver('audio'); await pc.setLocalDescription(); } catch (e) { fim(); } }); }
+import { ref, update, remove, push, set, onValue, onDisconnect, serverTimestamp, get } from 'firebase/database'; import { caminhos } from './caminho.js';
 /** pouca banda, e silêncio que não gasta quase nada */
 const opus = s => s.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g, (t, n, x) => /usedtx/.test(x) ? t : `a=fmtp:${n} ${x};usedtx=1;maxaveragebitrate=22000;stereo=0`);
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

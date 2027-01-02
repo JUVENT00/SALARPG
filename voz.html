@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teste da voz: Sala RPG</title>
+<meta name="description" content="Confere se a sua internet e o seu microfone deixam falar na mesa da Sala RPG.">
+<meta name="theme-color" content="#0b0705">
+<link rel="stylesheet" href="estilo.css?v=a3be1c32">
+<style>
+body{position:static;overflow:auto;user-select:text;-webkit-user-select:text}html{overflow:auto}
+main{max-width:560px;margin:0 auto;padding:max(28px,7vh) 24px 40px}
+h1{font:500 clamp(44px,12vw,68px)/.95 "Grenze Gotisch",serif;margin-bottom:10px}
+dl{margin:26px 0 18px}dl>div{padding:14px 0;border-bottom:1px solid #4a3322}dt{font:500 25px/1.1 "Grenze Gotisch",serif;color:var(--mel)}dd{margin:0;font-size:18px}.bom{color:#a9d97c}.mau{color:#ff9a7c}dt small{display:block;font:500 15px/1.3 "Alegreya Sans",sans-serif;color:var(--cinza)}
+#fim{min-height:1.5em;font-size:19px}.b{min-height:48px;padding:0 22px;margin:14px 14px 0 0;border:1.5px solid var(--brasa);border-radius:10px;color:var(--mel)}.b:disabled{opacity:.5}
+.barra{height:12px;margin:12px 0 2px;border-radius:6px;background:#24150c;box-shadow:inset 0 1px 3px #000;overflow:hidden}#nivel{height:100%;background:linear-gradient(90deg,#7a2410,#ff9b3d 70%,#ffe2a8);transform:scaleX(0);transform-origin:0 50%}
+a{color:var(--mel);text-underline-offset:4px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Teste da voz</h1>
+  <p>Confere se a sua internet e o seu microfone deixam falar na mesa.</p>
+  <dl>
+    <div><dt>Ligação direta<small>De um aparelho pro outro, sem ninguém no meio</small></dt><dd id="direto">testando</dd></div>
+    <div><dt>Retransmissor<small>O caminho reserva, pra quando a direta não passa</small></dt><dd id="rele">testando</dd></div>
+    <div><dt>Microfone<small>O som não sai do seu aparelho</small></dt><dd id="micT">toca no botão pra testar</dd><div class="barra"><div id="nivel"></div></div><button type="button" class="b" id="mic">Testar o microfone</button></div>
+  </dl>
+  <p id="fim" role="status"></p>
+  <p><button type="button" class="b" id="denovo" hidden>Testar a internet de novo</button></p>
+  <p style="margin-top:26px"><a href="./">Ir pro jogo</a></p>
+</main>
+<script type="module" src="js/prova.js?v=f11c1d59"></script>
+</body>
+</html>
