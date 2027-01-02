@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/ui/icone-180.png">
 <link rel="preload" href="letras/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css?v=a3be1c32">
-<link rel="stylesheet" href="jogo.css?v=a000ad2e">
+<link rel="stylesheet" href="jogo.css?v=95a6e86d">
 <link rel="stylesheet" href="partida.css?v=a9711e86">
 </head>
 <body data-fase="espera" data-tela="inicio">
@@ -116,7 +116,7 @@
 <div id="aviso" role="status" aria-live="assertive"></div>
 <div id="trabalho" role="status"><svg viewBox="0 0 26 44" aria-hidden="true"><path d="M13 0c1 9 9 17 9 28 0 9-4 16-9 16s-9-7-9-16C4 17 12 9 13 0z" fill="#ff8f2e"/><path d="M13 14c.6 6 5 10 5 17 0 7-2 12-5 12s-5-5-5-12c0-7 4.400-11 5-17z" fill="#fff0c8"/></svg><p></p></div>
 
-<dialog class="folha" id="d-mesa" aria-labelledby="dm1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola">
+<dialog class="folha" id="d-mesa" aria-labelledby="dm1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola" tabindex="-1" autofocus>
   <h2 id="dm1"></h2>
   <div class="duas"><div>
     <p class="rotulo">Código da mesa</p>
@@ -125,6 +125,7 @@
     <p class="nota">Trocou de celular ou limpou o navegador? É ele que devolve sua cadeira. Tira print e não passa pra ninguém.</p>
   </div><div>
     <p class="rotulo">Na mesa</p><ul id="dmGente"></ul>
+    <p class="nota aberto" id="dmBanco" hidden>O banco ainda está no modo teste, aberto pra qualquer um. Liga as regras antes de chamar a galera: o passo a passo está no README do SALARPG.</p>
   </div></div>
   <p class="acaba"><button type="button" class="linha" id="trocarCadeira">Trocar de cadeira</button><button type="button" class="linha" id="sair">Sair e guardar meu lugar</button><button type="button" class="linha perigo" id="entregar"></button></p>
 </div></dialog>
@@ -142,7 +143,7 @@
   <button type="button" class="lacre fecha2"><span>Guardei</span></button>
 </div></dialog>
 
-<dialog class="folha" id="d-termos" aria-labelledby="dt1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola texto">
+<dialog class="folha" id="d-termos" aria-labelledby="dt1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola texto" tabindex="-1" autofocus>
   <h2 id="dt1">Termos e aviso do Bispo</h2>
   <h3>O jogo</h3><p>A Sala RPG é um jogo de graça entre amigos, feito pelo Juvent. Ainda está em teste: pode mudar, sair do ar ou perder uma mesa.</p>
   <h3>O que fica guardado</h3><p>O nome que você digita, o bicho, a cadeira, o que você escreve na conversa, os dados que rola, a sua ficha com os itens e se está com o jogo aberto. Fica no Firebase, do Google, nos Estados Unidos. Quem tem o código da mesa vê tudo isso, menos a ficha e a mochila, que são só suas e do mestre. Mesa que ninguém abre por 30 dias é apagada.</p>
@@ -153,7 +154,7 @@
   <button type="button" class="lacre" id="aceitar"><span>Aceitar</span></button>
 </div></dialog>
 
-<dialog class="folha" id="ajustes" aria-labelledby="da1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola">
+<dialog class="folha" id="ajustes" aria-labelledby="da1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola" tabindex="-1" autofocus>
   <h2 id="da1">Qualidade</h2>
   <div class="niveis" role="group" aria-label="Qualidade"><button type="button" data-nivel="alta">Alta</button><button type="button" data-nivel="media">Média</button><button type="button" data-nivel="baixa">Baixa</button></div>
   <p class="nota">Se travar, baixa um degrau. Trocar recarrega a sala e você volta pro mesmo lugar.</p><p class="nota" id="fps"></p>
@@ -188,6 +189,6 @@
 
 <div id="erro" role="alert"><h2></h2><p></p><button type="button"></button></div>
 <noscript><p style="position:absolute;inset:0;display:grid;place-content:center">A sala precisa de JavaScript ligado.</p></noscript>
-<script type="module" src="js/jogo.js?v=76b3c661"></script>
+<script type="module" src="js/jogo.js?v=7f5537d3"></script>
 </body>
 </html>

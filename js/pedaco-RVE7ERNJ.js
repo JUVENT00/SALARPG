@@ -1,0 +1,1 @@
+import{a,b,c}from"./pedaco-ZQZ5QGS5.js";import"./pedaco-LYORXNGK.js";import"./pedaco-VPME6BTT.js";import"./pedaco-5QL3BOXX.js";import"./pedaco-PAMYLGLM.js";export{c as Partida,b as leMais,a as limpo};

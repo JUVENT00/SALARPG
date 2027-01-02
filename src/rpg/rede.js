@@ -10,7 +10,7 @@ export const sorteia = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x
 /** sorteio justo de 1 até o número de lados */
 export const sorteiaDado = lados => { const fim = Math.floor(4294967296 / lados) * lados, v = new Uint32Array(1); do crypto.getRandomValues(v); while (v[0] >= fim); return 1 + v[0] % lados; };
 export const semente = () => crypto.getRandomValues(new Uint32Array(1))[0];
-/** tipo: rede, nao-achei, cadeira, bicho, codigo, espera, tirado, barrado */
+/** tipo: rede, nao-achei, cadeira, bicho, codigo, espera, tirado, barrado, e dois que só o dono do banco resolve: anonimo, trancado */
 export class Falha extends Error { constructor(tipo, x) { super(tipo + (x ? ': ' + (x.message || x) : '')); this.tipo = tipo; } }
 const negou = e => /permission.?denied/i.test(`${e && e.code} ${e && e.message}`), prazo = (p, ms = 12000) => { let t; return Promise.race([p, new Promise((_, n) => { t = setTimeout(() => n(new Falha('rede')), ms); })]).finally(() => clearTimeout(t)); };
 const rede = e => { throw e instanceof Falha ? e : new Falha('rede', e); }, dorme = ms => new Promise(r => setTimeout(r, ms));
@@ -21,7 +21,8 @@ export async function conecta(o) {
   else { try { const a = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] }); c.uid = (await prazo(signInAnonymously(a), 9000)).user.uid; c.cracha = true; } catch (e) { if (e instanceof Falha || /network/.test(e.code || '')) throw new Falha('rede', e); /* login anônimo desligado: segue com o crachá do aparelho */ } }
   onValue(ref(db, '.info/serverTimeOffset'), s => { c.dif = s.val() || 0; }); c.agora = () => Date.now() + c.dif;
   // um lugar sem regra nenhuma: se deixa ler, o banco ainda está no modo teste
-  try { await prazo(get(ref(db, 'porta'))); c.aberto = true; } catch (e) { if (negou(e)) c.aberto = false; else rede(e); } return c;
+  try { await prazo(get(ref(db, 'porta'))); c.aberto = true; } catch (e) { if (negou(e)) c.aberto = false; else rede(e); }
+  if (!c.aberto && !c.cracha) throw new Falha('anonimo'); return c; // as regras ligaram e o login anônimo ficou esquecido
 }
 /** fecha a linha com o banco, como quem fecha o jogo (usado nos testes) */
 export const desliga = c => goOffline(c.db);
@@ -34,9 +35,9 @@ export class Mesa {
   cadeiraDe(j) { for (const n in this.cadeiras) if (this.cadeiras[n] === j) return +n; return -1; } get minha() { return this.cadeiraDe(this.eu); }
   /** está com o jogo aberto? caiu de vez só depois de um tempinho, pra recarregar a página não derrubar ninguém */
   ligado(j) { const x = this.presenca[j], a = this.c.agora(); if (j === this.eu) return true; if (!x) { const q = this.jogadores[j]; return !!q && a - q.entrouEm < 15000; } return a - x.sinal < (x.on ? MUDO : GRACA); }
-  static async procura(c, codigo) { try { const i = (await prazo(get(ref(c.db, `salas/${codigo}/info`)))).val(); if (!i || !i.mestre) throw new Falha('nao-achei'); return new Mesa(c, codigo); } catch (e) { if (negou(e)) throw new Falha('barrado'); rede(e); } }
+  static async procura(c, codigo) { try { const i = (await prazo(get(ref(c.db, `salas/${codigo}/info`)))).val(); if (!i || !i.mestre) throw new Falha('nao-achei'); return new Mesa(c, codigo); } catch (e) { if (!negou(e)) rede(e); let so = true; try { await prazo(get(ref(c.db, `uso/${codigo}`))); } catch (x) { so = !negou(x); } throw new Falha(so ? 'barrado' : 'trancado'); } }
   static async cria(c, { nome, mesa }) {
-    for (let k = 0; k < 8; k++) { const cod = sorteia(5), m = new Mesa(c, cod); try { if ((await prazo(get(m.no('info')))).exists()) continue; const j = push(m.no('jogadores')).key; await prazo(set(m.no(), { info: { nome: mesa, mestre: j, criadaEm: ts() }, donos: { [j]: c.uid }, jogadores: { [j]: { nome, bicho: 'mestre', entrouEm: ts() } } })); await m.ouve(); await m.assume(j, 'MESTRE'); m.limpa(); return m; } catch (e) { m.solta(); if (!negou(e)) rede(e); } } throw new Falha('rede');
+    let nao = 0; for (let k = 0; k < 8; k++) { const cod = sorteia(5), m = new Mesa(c, cod); try { if ((await prazo(get(m.no('info')))).exists()) continue; const j = push(m.no('jogadores')).key; await prazo(set(m.no(), { info: { nome: mesa, mestre: j, criadaEm: ts() }, donos: { [j]: c.uid }, jogadores: { [j]: { nome, bicho: 'mestre', entrouEm: ts() } } })); await m.ouve(); await m.assume(j, 'MESTRE'); m.limpa(); return m; } catch (e) { m.solta(); if (!negou(e)) rede(e); nao++; } } throw new Falha(nao > 7 ? 'trancado' : 'rede');
   }
   /** começa a acompanhar a mesa: quem está, onde, e quem caiu */
   ouve() {
