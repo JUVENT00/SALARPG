@@ -50,3 +50,19 @@ Os bichos são modelos prontos (a lista está em [CREDITOS.md](../CREDITOS.md)) 
 Pra refazer um bicho: `python3 bichos/assa.py gato` e depois `python3 bichos/leva.py gato`. Leva uns dois minutos. Os modelos originais (GLB) não vão no repositório: baixa pelo link dos créditos e põe em `bichos/fonte/`, com o começo do código do Sketchfab no nome, como está no `elenco.py`. Os caminhos dentro dos programas apontam pra `/home/claude/bichos`: troca pela pasta que você usar.
 
 Bicho novo: uma linha no `elenco.py`, as juntas no `config.py`, `assa.py`, `leva.py`, e o nome, a classe e a cor dele no `ELENCO` de `src/rpg/bichos.js`.
+
+## Os itens, os monstros e as cenas (`partida/`)
+
+Tudo parte de modelos prontos do Sketchfab com licença livre (lista em [CREDITOS.md](../CREDITOS.md)) e de panoramas do Poly Haven.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `partida/busca.py`, `indice.py`, `pega.py`, `baixa.py` | acham e baixam os modelos. O que foi escolhido, com autor e licença, está em `escolhidos.json` |
+| `partida/itens.py`, `litens.json`, `estudio/foto.mjs` | fotografam cada item com luz de estúdio pra virar desenho da mochila |
+| `partida/minis_cfg.py`, `mini.py`, `leva_minis.py` | reduzem cada monstro a uma miniatura de até 3 mil triângulos, com base de terra ou de pedra |
+| `partida/cenas.py`, `estudio/cena.mjs`, `pinta.py` | montam o lugar com os bonecos e passam o pincel por cima |
+| `partida/monta_ui.py`, `ui/couro.py` | juntam os desenhos numa folha só e fazem o couro, o bronze e a moldura das cartas |
+| `partida/creditos.py` | refaz a lista de créditos do jogo e do CREDITOS.md |
+
+Os caminhos dentro dos programas apontam pra pasta onde eles rodaram (`/home/claude/arte`). Pra usar em outro lugar, troca isso primeiro.
+

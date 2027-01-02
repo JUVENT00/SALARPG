@@ -31,7 +31,7 @@ Fechou o jogo? É só abrir de novo: você volta pra mesma cadeira. Trocou de ce
 - [x] Mesa salva: cadeira guardada, código de volta, névoa quando o mestre cai, e reconexão sozinha
 - [x] Ficha com 6 classes, vida em cima do bicho e teste direto da ficha; o mestre põe, tira e troca o nome dos campos
 - [x] 58 itens com desenho próprio, mochila, equipar, usar, passar pra alguém, carta deslizando na mesa e loja do mercador
-- [x] 3 aventuras prontas (1 hora, quase 2 horas e umas 2 horas e meia), com texto pra ler, testes, segredos, tesouro e dica pra quem travar
+- [x] 3 aventuras prontas (1 hora, 2 horas e 3 a 4 horas), com texto pra ler, testes, segredos, tesouro e dica pra quem travar
 - [x] Combate com iniciativa, fila de vez, golpe automático, vida do monstro escondida, bicho caído na mesa, experiência e ouro
 - [x] Voz direta entre os aparelhos: segurar pra falar, volume de cada um, o mestre cala e solta, três modos e votação
 - [ ] Bilhete secreto, rolagem secreta, mapa e trilha sonora
