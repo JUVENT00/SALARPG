@@ -12,6 +12,7 @@
     "partida": "node testes/partida.mjs",
     "sistema": "node testes/sistema.mjs",
     "mestre": "node testes/mestre.mjs",
+    "abas": "node testes/abas.mjs",
     "voz": "node testes/voz.mjs"
   },
   "devDependencies": {

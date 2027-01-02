@@ -12,13 +12,13 @@ export const sorteiaDado = lados => { const fim = Math.floor(4294967296 / lados)
 export const semente = () => crypto.getRandomValues(new Uint32Array(1))[0];
 /** tipo: rede, nao-achei, cadeira, bicho, codigo, espera, tirado, barrado, e dois que só o dono do banco resolve: anonimo, trancado */
 export class Falha extends Error { constructor(tipo, x) { super(tipo + (x ? ': ' + (x.message || x) : '')); this.tipo = tipo; } }
-const negou = e => /permission.?denied/i.test(`${e && e.code} ${e && e.message}`), prazo = (p, ms = 12000) => { let t; return Promise.race([p, new Promise((_, n) => { t = setTimeout(() => n(new Falha('rede')), ms); })]).finally(() => clearTimeout(t)); };
+const negou = e => /permission.?denied/i.test(`${e && e.code} ${e && e.message}`), prazo = (p, ms = 16000) => { let t; return Promise.race([p, new Promise((_, n) => { t = setTimeout(() => n(new Falha('rede')), ms); })]).finally(() => clearTimeout(t)); };
 const rede = e => { throw e instanceof Falha ? e : new Falha('rede', e); }, dorme = ms => new Promise(r => setTimeout(r, ms));
 /** abre o banco. o = { id, emulador, aberto }. id é o crachá guardado no aparelho, usado enquanto o login anônimo estiver desligado */
 export async function conecta(o) {
   const app = initializeApp(CONFIG), db = getDatabase(app), c = { db, dif: 0, uid: o.id, cracha: false };
   if (o.emulador) { const [h, p] = o.emulador.split(':'); connectDatabaseEmulator(db, h, +p, o.aberto ? undefined : { mockUserToken: { user_id: o.id, sub: o.id } }); c.cracha = !o.aberto; }
-  else { try { const a = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] }); c.uid = (await prazo(signInAnonymously(a), 9000)).user.uid; c.cracha = true; } catch (e) { if (e instanceof Falha || /network/.test(e.code || '')) throw new Falha('rede', e); /* login anônimo desligado: segue com o crachá do aparelho */ } }
+  else { try { const a = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] }); c.uid = (await prazo(signInAnonymously(a), 14000)).user.uid; c.cracha = true; } catch (e) { if (e instanceof Falha || /network/.test(e.code || '')) throw new Falha('rede', e); /* login anônimo desligado: segue com o crachá do aparelho */ } }
   onValue(ref(db, '.info/serverTimeOffset'), s => { c.dif = s.val() || 0; }); c.agora = () => Date.now() + c.dif;
   // um lugar sem regra nenhuma: se deixa ler, o banco ainda está no modo teste
   try { await prazo(get(ref(db, 'porta'))); c.aberto = true; } catch (e) { if (negou(e)) c.aberto = false; else rede(e); }

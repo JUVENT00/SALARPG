@@ -72,6 +72,7 @@ npm run rede       # cria mesa, senta, cai e volta com vários aparelhos de ment
 npm run conferir   # joga no navegador com vários celulares ao mesmo tempo (precisa do emulador)
 npm run partida    # joga uma partida inteira: ficha, item, loja, teste e combate até o fim (precisa do emulador)
 npm run mestre     # o resto do que o mestre precisa: derrota, bomba, gente que chega e sai no meio, aventura até o fim
+npm run abas       # o mesmo jogo aberto em duas abas: uma sai, e nada conta em dobro
 npm run voz        # liga a voz de verdade entre quatro aparelhos, com microfone de mentira
 npm run sistema    # confere as contas do jogo e joga milhares de brigas de mentira pra medir a dificuldade
 npm run conversa   # testa a página do lobo

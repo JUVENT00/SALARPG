@@ -194,7 +194,7 @@ dialog .fecha{position:absolute;right:4px;top:4px;z-index:2;color:var(--tinta2)}
 .fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px}.rola .fila .lacre{margin:0}
 .grande{font:500 46px/1.1 "Alegreya Sans",sans-serif;letter-spacing:.10em;-webkit-user-select:all;user-select:all}
 .media{font:500 27px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.05em;-webkit-user-select:all;user-select:all}
-#d-novo .grande{font-size:clamp(34px,10vw,46px);letter-spacing:.05em;margin-bottom:6px}
+#dqL{display:grid;gap:14px;margin:18px 0 8px}#d-novo .grande{font-size:clamp(34px,10vw,46px);letter-spacing:.05em;margin-bottom:6px}
 #dmGente{list-style:none;padding:0;margin:4px 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
 #dmGente li{display:flex;align-items:center;gap:10px;line-height:1.15;min-height:40px}
 #dmGente .cara{width:38px;height:38px}#dmGente small{display:block;font-size:14.500px;color:var(--tinta2)}
