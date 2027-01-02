@@ -12,7 +12,7 @@ E={
  'panda':dict(id='6a6c41',fora=lambda b:b.z1<.02 and b.y1>.3 and b.n<2500 and b.y0>.3),
  'coelho':dict(id='09c2cb',fora=lambda b:(b.x0>.085 and b.y1<.47) or b.mat=='lambert2SG',corta=lambda V:V[:,1]<.165),
  'rato':dict(id='f5843c',fora=lambda b:b.x0>.33 or b.n==19,corta=lambda V:(V[:,2]<.055)&(V[:,1]<.235)&(np.abs(V[:,0])<.05)),
- 'tartaruga':dict(id='01f8b6',fora=lambda b:b.x0>.3 or (b.x0>-.13 and b.z1<-.10 and b.y1<.66)),
+ 'tartaruga':dict(id='01f8b6',contas=1,fora=lambda b:b.x0>.3 or (b.x0>-.13 and b.z1<-.10 and b.y1<.66)),
  'lagarto':dict(id='3f894a',fora=lambda b:False,corta=lambda V:(V[:,1]<.52)&(np.abs(V[:,0])<.085)&(V[:,2]<.105-.25*(V[:,1]-.45))),
  'gato':dict(id='e9e54b',fora=lambda b:False),
  'javali':dict(id='e6ad9f',fora=lambda b:b.mat=='Material.010'),

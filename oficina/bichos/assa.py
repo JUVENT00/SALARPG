@@ -35,21 +35,23 @@ def caixa_de_cena(n):
     return np.concatenate([v,a]),np.concatenate([f,b+len(v)])
 def faz(n,S=1024,total=None,foto=True):
     c=config.C[n];t0=time.time();m=limpo(n);m=pesos(m,c['J'],c);p=senta(m,c);V,F,N,W=p['V'],p['F'],p['N'],p['W'];cn=caixa_de_cena(n)
+    # casca leve das contas do colar: nao faz sombra nem entra na conta, so recebe a textura
+    nomes=[x['nome'] for x in p['mats']];kb=nomes.index('contaB') if 'contaB' in nomes else -1;ka=nomes.index('conta') if 'conta' in nomes else -1;Fb=F[m['K']==kb];m['K']=m['K'][m['K']!=kb] if kb>=0 else m['K'];F=p['F'][p['K']!=kb] if kb>=0 else F;p['F']=F;p['K']=m['K']
     # o que ninguem enxerga sentado, sai (a cadeira nao conta: na vitrine o bicho gira)
     v=visivel(V,F,64,lim=1);F=F[v];K=m['K'][v];print(n,'faces',len(v),'->',len(F),f'{time.time()-t0:.0f}s',confere(p),flush=True);p=dict(p);p['F']=F;p['K']=K
     # ---- regioes e corte
-    g=solda(V,2e-6);ng=g.max()+1;cont=np.bincount(g,minlength=ng);Vg=np.stack([np.bincount(g,V[:,i],ng) for i in range(3)],1)/cont[:,None];fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);Ng=np.zeros((ng,3));np.add.at(Ng,g,N);Ng/=np.maximum(np.linalg.norm(Ng,axis=1,keepdims=True),1e-9);M=junta_osso(W);Mg=np.stack([np.bincount(g,M[:,i],ng) for i in range(9)],1)/cont[:,None];Fg=g[F];ok=(Fg[:,0]!=Fg[:,1])&(Fg[:,1]!=Fg[:,2])&(Fg[:,0]!=Fg[:,2]);Fg=Fg[ok]
+    g=solda(V,2e-6);ng=g.max()+1;cont=np.bincount(g,minlength=ng);Vg=np.stack([np.bincount(g,V[:,i],ng) for i in range(3)],1)/cont[:,None];fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);Ng=np.zeros((ng,3));np.add.at(Ng,g,N);Ng/=np.maximum(np.linalg.norm(Ng,axis=1,keepdims=True),1e-9);M=junta_osso(W);Mg=np.stack([np.bincount(g,M[:,i],ng) for i in range(9)],1)/cont[:,None];Fg=g[F[K!=ka]];ok=(Fg[:,0]!=Fg[:,1])&(Fg[:,1]!=Fg[:,2])&(Fg[:,0]!=Fg[:,2]);Fg=Fg[ok]
     mf=Mg[Fg].mean(1);r=np.where(mf[:,2]>.5,0,np.where(mf[:,5]+mf[:,8]>.5,1,np.where((mf[:,0]>.6),3,2)));tot=total or c.get('tri',5200);parte=c.get('parte',[.46,.16,.29,.09]);ar=[int((r==k).sum()) for k in range(4)];alvo=[min(int(tot*parte[k]),ar[k]) for k in range(4)];sobra=tot-sum(alvo)
     for k in (0,2,1): a=min(sobra,ar[k]-alvo[k]);alvo[k]+=a;sobra-=a
-    o=np.argsort(r,kind='stable');Fg=Fg[o];r=r[o];d=f'/home/claude/bichos/build/tmp_{n}';os.makedirs(d,exist_ok=True);Vg.astype(np.float32).tofile(d+'/p.bin');Ng.astype(np.float32).tofile(d+'/n.bin');Fg.astype(np.uint32).tofile(d+'/i.bin');J=[];i0=0
-    for k in range(4):
+    o=np.argsort(r,kind='stable');Fg=np.concatenate([Fg[o],g[Fb]]) if kb>=0 else Fg[o];r=np.r_[r[o],np.full(len(Fb),4)] if kb>=0 else r[o];alvo.append(len(Fb));d=f'/home/claude/bichos/build/tmp_{n}';os.makedirs(d,exist_ok=True);Vg.astype(np.float32).tofile(d+'/p.bin');Ng.astype(np.float32).tofile(d+'/n.bin');Fg.astype(np.uint32).tofile(d+'/i.bin');J=[];i0=0
+    for k in range(5):
         q=int((r==k).sum())
-        if q: J.append(dict(k=k,i0=i0*3,ni=q*3,alvo=int(alvo[k]),pn=[.010,.008,.010,.006][k],erro=.05))
+        if q: J.append(dict(k=k,i0=i0*3,ni=q*3,alvo=int(alvo[k]),pn=[.010,.008,.010,.006,.01][k],erro=.05))
         i0+=q
     json.dump(J,open(d+'/r.json','w'));x=subprocess.run(['node','/home/claude/bichos/reduz.mjs',d],capture_output=True,text=True);assert x.returncode==0,x.stderr[:600]
     R=json.load(open(d+'/r2.json'));I=np.fromfile(d+'/i2.bin',np.uint32).astype(int);print('  corte',[(q['k'],q['ni']//3,round(q['e']*1000,1)) for q in R],'mm',f'{time.time()-t0:.0f}s',flush=True)
     # ---- desdobra
-    at=xatlas.Atlas();peso=c.get('peso',[1.55,1.3,1.0,.62]);P2=[];partes=[]
+    at=xatlas.Atlas();peso=c.get('peso',[1.55,1.3,1.0,.62])+[.82];P2=[];partes=[]
     for q in R:
         f=I[q['i0']:q['i0']+q['ni']].reshape(-1,3);u,inv=np.unique(f,return_inverse=True);f=inv.reshape(-1,3).astype(np.uint32);at.add_mesh((Vg[u]*peso[q['k']]).astype(np.float32),f,Ng[u].astype(np.float32));partes.append(u)
     co=xatlas.ChartOptions();co.max_cost=2.4;co.normal_deviation_weight=1.6;co.roundness_weight=.02;co.normal_seam_weight=2.;co.max_iterations=2;po=xatlas.PackOptions();po.resolution=S;po.padding=5;po.bilinear=True;po.bruteForce=True;at.generate(chart_options=co,pack_options=po);vi=[];fi=[];uv=[];o=0

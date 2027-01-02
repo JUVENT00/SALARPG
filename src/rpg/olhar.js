@@ -24,9 +24,11 @@ export class Olhar {
   zoom(f) { this.z = pr(this.v.z[0], this.v.z[1], this.z * f); this.toque = performance.now(); this.ao && this.ao('zoom'); }
   gira(a, b) { this.vy += a; this.vp += b; this.toque = performance.now(); this.parado = 0; }
   vai(v, ja) { const c = this.cam; this.de = { p: c.position.clone(), f: new V3(0, 0, -1).applyQuaternion(c.quaternion), fov: c.fov }; this.k = ja || this.calmo ? 1 : 0; this.v = v; this.y = this.p = this.vy = this.vp = 0; this.z = 1; this.parado = 0; this.toque = performance.now(); }
+  /** enquadra alguém na vitrine: do tampo até o topo do chapéu. ja = sem deslizar */
+  cabe(topo, ja) { const v = this.v, a = topo + .07, b = .70, q = [Math.max(33, 2 * Math.atan((a - b) / 2 / v.dist) / GR * 1.16), (a + b) / 2 - .05]; if (ja) { v.fov = q[0]; v.A.y = q[1]; } v.quer = q; }
   tamanho(w, h) { this.H = h; this.as = w / h; this.cam.aspect = this.as; }
   passo(t, dt) {
-    const v = this.v, c = this.cam; if (this.k < 1) this.k = Math.min(1, this.k + dt / 1.5); this.parado += dt; const e1 = 1 - Math.exp(-dt * 7); this.px += (this.pxq - this.px) * e1; this.py += (this.pyq - this.py) * e1;
+    const v = this.v, c = this.cam; if (v.quer) { const e = 1 - Math.exp(-dt * 5); v.fov += (v.quer[0] - v.fov) * e; v.A.y += (v.quer[1] - v.A.y) * e; } if (this.k < 1) this.k = Math.min(1, this.k + dt / 1.5); this.parado += dt; const e1 = 1 - Math.exp(-dt * 7); this.px += (this.pxq - this.px) * e1; this.py += (this.pyq - this.py) * e1;
     if (!this.dedos.size) { this.y += this.vy * dt; this.p += this.vp * dt; const a = Math.exp(-dt * 5.2); this.vy *= a; this.vp *= a; } this.y = pr(v.yaw[0] * GR, v.yaw[1] * GR, this.y); this.p = pr(v.pit[0] * GR, v.pit[1] * GR, this.p);
     const b = this.calmo ? 0 : 1; let az = v.az + this.y, el = v.el + this.p; if (v.passeia) { az += .30 * Math.sin(t * .085) * b; el += .035 * Math.sin(t * .13 + 1) * b; } if (v.balanca) az += .42 * v.balanca * Math.sin(t * .42) * b * Math.min(1, this.parado / 2.5); el = pr(-1.2, 1.25, el);
     const d = new V3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), P = new V3(), F = new V3();

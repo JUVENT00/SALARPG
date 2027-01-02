@@ -2,7 +2,7 @@
 // Tudo aqui já obedece às regras do database.rules.json, e também funciona com o banco aberto do modo teste.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously } from 'firebase/auth';
-import { getDatabase, connectDatabaseEmulator, ref, get, set, update, push, onValue, onChildAdded, query, orderByKey, limitToLast, onDisconnect, serverTimestamp, runTransaction } from 'firebase/database';
+import { getDatabase, connectDatabaseEmulator, ref, get, set, update, push, onValue, onChildAdded, query, orderByKey, limitToLast, onDisconnect, serverTimestamp, runTransaction, goOffline } from 'firebase/database';
 const CONFIG = { apiKey: 'AIzaSyDNR7ud4y5l8xxc383TA2lBQxFoMODMGoI', authDomain: 'salarpg.firebaseapp.com', databaseURL: 'https://salarpg-default-rtdb.firebaseio.com', projectId: 'salarpg', storageBucket: 'salarpg.firebasestorage.app', messagingSenderId: '395080105906', appId: '1:395080105906:web:fd12cb95f05255f95c6eab' };
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', DIA = 864e5, MUDO = 60000, GRACA = 7000, ts = serverTimestamp;
 export const CODIGO = /^[A-HJ-NP-Z2-9]{5}$/, VOLTA = /^[A-Z]{3,10}-[A-HJ-NP-Z2-9]{4}$/;
@@ -23,6 +23,8 @@ export async function conecta(o) {
   // um lugar sem regra nenhuma: se deixa ler, o banco ainda está no modo teste
   try { await prazo(get(ref(db, 'porta'))); c.aberto = true; } catch (e) { if (negou(e)) c.aberto = false; else rede(e); } return c;
 }
+/** fecha a linha com o banco, como quem fecha o jogo (usado nos testes) */
+export const desliga = c => goOffline(c.db);
 export class Mesa {
   constructor(c, codigo) { Object.assign(this, { c, codigo, info: null, jogadores: {}, cadeiras: {}, presenca: {}, nomes: {}, eu: null, volta: null, ligada: false, ja: false, itens: [], _ao: {}, _solta: [], _viu: new Set() }); }
   no(p) { return ref(this.c.db, `salas/${this.codigo}${p ? '/' + p : ''}`); } seg(p) { return ref(this.c.db, `segredos/${this.codigo}/${p}`); }
@@ -42,7 +44,7 @@ export class Mesa {
     return this._ouve = prazo(Promise.all([um('info', v => { this.info = v; }), um('jogadores', v => { this.jogadores = v || {}; for (const j in this.jogadores) this.nomes[j] = this.jogadores[j]; }), um('cadeiras', v => { const o = {}; for (const n in v || {}) if (v[n]) o[n] = v[n]; this.cadeiras = o; }), um('presenca', v => { this.presenca = v || {}; })])).then(() => { this.ja = true; let ant = ''; const olha = () => { const s = Object.keys(this.jogadores).map(j => this.ligado(j) ? 1 : 0).join(''); if (s !== ant) { ant = s; this.diz('mudou'); } }; this._olha = setInterval(olha, 1500); return this; }, rede);
   }
   /** percebe quando o mestre me tirou, a mesa foi apagada ou perdi a cadeira */
-  confere() { if (!this.eu || this._saindo) return; if (!this.info) return this.diz('fora', 'apagada'); if (!this.jogadores[this.eu]) return this.diz('fora', 'tirado'); const n = this.minha; if (this._tinha >= 0 && n < 0 && !this._mudando) { this._tinha = -1; this.diz('cadeira'); } else if (n >= 0) this._tinha = n; }
+  confere() { if (!this.eu || this._saindo) return; if (!this.info || !this.jogadores[this.eu]) { this._foi = true; return this.diz('fora', this.info ? 'tirado' : 'apagada'); } const n = this.minha; if (this._tinha >= 0 && n < 0 && !this._mudando) { this._tinha = -1; this.diz('cadeira'); } else if (n >= 0) this._tinha = n; }
   /** senta pela primeira vez: cria o jogador e pega a cadeira num passo só. quem decide é o banco */
   async entra({ nome, bicho, cadeira }) { const j = push(this.no('jogadores')).key; await this.pega(cadeira, j, { [`donos/${j}`]: this.c.uid, [`jogadores/${j}`]: { nome, bicho, entrouEm: ts(), cadeira } }); await this.assume(j); }
   /** troca de lugar */
@@ -84,5 +86,6 @@ export class Mesa {
   async sai(deVez) { this._saindo = true; const j = this.eu, P = j && this.no('presenca/' + j); try { if (j) { await prazo(onDisconnect(P).cancel(), 2500); if (deVez && !this.souMestre) { const n = this.minha; await prazo(update(this.no(), { [`donos/${j}`]: null, [`jogadores/${j}`]: null, [`presenca/${j}`]: null, ...(n >= 0 ? { [`cadeiras/${n}`]: null } : {}) }), 6000); } else await prazo(set(P, { on: false, sinal: ts() }), 2500); } } catch (e) { if (deVez) { this._saindo = false; rede(e); } } this.solta(); }
   /** só o mestre: apaga a mesa toda, com conversa, dados e segredos */
   async apaga() { const c = this.c; this._saindo = true; try { if (this.eu) await prazo(onDisconnect(this.no('presenca/' + this.eu)).cancel(), 2500).catch(() => { }); await prazo(update(ref(c.db), { [`segredos/${this.codigo}`]: null, [`salas/${this.codigo}`]: null, [`uso/${this.codigo}`]: null })); } catch (e) { this._saindo = false; rede(e); } this.solta(); }
-  solta() { this._saindo = true; this._solta.splice(0).forEach(f => f()); clearInterval(this._bate); clearInterval(this._olha); clearInterval(this._marca); }
+  /** para de ouvir. desarma também o aviso de queda, senão o banco guardaria a presença de quem já não está na mesa */
+  solta() { if (this.eu && !this._desarmado) { this._desarmado = true; const P = this.no('presenca/' + this.eu); onDisconnect(P).cancel().catch(() => { }); if (this._foi) set(P, null).catch(() => { }); } this._saindo = true; this._solta.splice(0).forEach(f => f()); clearInterval(this._bate); clearInterval(this._olha); clearInterval(this._marca); }
 }

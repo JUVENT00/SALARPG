@@ -1,5 +1,7 @@
 # Oficina
 
+Tem duas oficinas aqui. A primeira (`tools/`) esculpiu o lobo detalhado da página [lobo.html](../lobo.html). A segunda (`bichos/`, `sala-leve/` e `ui/`) prepara a mesa do RPG, com bichos leves. Ela está explicada no fim.
+
 Aqui ficam os escultores: programas em Python que fazem o lobo, a roupa, a sala e a luz. Nada disso roda no celular. O site só usa o resultado, que já está em `assets/`.
 
 Testado no Python 3.13, com `numpy numba scipy pillow trimesh embreex scikit-image fast-simplification bpy`, mais o Node pra empacotar.
@@ -27,3 +29,24 @@ Se mexer só no rosto: passos 2, 8, 10 e 11. Se mexer só na sala: 7, 9, 10 e 11
 São 18 ossos, na mesma ordem pra todo bicho: raiz, peito, pescoço, cabeça, orelha esquerda, orelha direita, 5 dedos da mão esquerda, 5 da direita, mandíbula e língua. Quem dá vida a eles é o `src/vida.js`, e os gestos ficam no `src/gestos.js`. Bicho novo que usar essa ordem já respira, pisca, olha, batuca o dedo e fala sem código novo.
 
 A boca é esculpida aberta (14 graus) e fechada pela pose, pra ter céu da boca, gengiva e garganta de verdade lá dentro. `python3 tools/ver_boca.py foto.png` mostra como ficou.
+
+## A mesa do RPG
+
+Os bichos são modelos prontos (a lista está em [CREDITOS.md](../CREDITOS.md)) que passam por uma linha de montagem até caberem sentados, dez de uma vez, num celular.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `bichos/elenco.py` | qual modelo é cada bicho, e o que sai fora (arma solta, rabo que atravessa a cadeira) |
+| `bichos/config.py` | juntas marcadas no olho, pose na cadeira, olhos e quantos triângulos cada um pode gastar |
+| `bichos/limpa.py` | abre o modelo, tira o que ninguém vê e deixa em pé, com altura 1 |
+| `bichos/rig.py` | calcula o peso de cada osso andando por dentro do corpo, e senta o bicho com a mão na mesa |
+| `bichos/pinta.py` e `contas.py` | retoques: verruga do sapo, ouro da coroa, breu do capuz, contas de madeira da tartaruga |
+| `bichos/assa.py` | corta os triângulos, desdobra numa textura só e assa cor, relevo e a sombra do próprio corpo |
+| `bichos/leva.py` | espreme e põe em `assets/rpg/` |
+| `bichos/caras.py` | tira o retratinho de cada um pra conversa e pra vitrine |
+| `sala-leve/` | enxuga a taverna, abre espaço na mesa pros dados e assa a luz em 16 canais, pra cada vela acender sozinha |
+| `ui/papel.py` | pinta o papel rasgado dos botões e das folhas |
+
+Pra refazer um bicho: `python3 bichos/assa.py gato` e depois `python3 bichos/leva.py gato`. Leva uns dois minutos. Os modelos originais (GLB) não vão no repositório: baixa pelo link dos créditos e põe em `bichos/fonte/`, com o começo do código do Sketchfab no nome, como está no `elenco.py`. Os caminhos dentro dos programas apontam pra `/home/claude/bichos`: troca pela pasta que você usar.
+
+Bicho novo: uma linha no `elenco.py`, as juntas no `config.py`, `assa.py`, `leva.py`, e o nome, a classe e a cor dele no `ELENCO` de `src/rpg/bichos.js`.

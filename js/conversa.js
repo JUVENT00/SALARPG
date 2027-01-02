@@ -1,4 +1,4 @@
-import{A as oo,B as ao,C as io,D as so,J as no,K as Ze,L as ro,M as lo,N as St,O as co,P as At,R as Ve,S as st,T as _e,X as ho,b as Je,da as ye,ea as uo,f as Yt,j as Jt,k as Qt,ka as fo,m as Zt,n as Kt,o as eo,q as ot,r as ae,u as at,x as to,y as it,z as Qe}from"./pedaco-AG5QVQNL.js";import"./pedaco-APABWVEG.js";var nt=Qt,_o=Ve+_e+`
+import{A as oo,B as ao,C as io,D as so,J as no,K as Ze,L as ro,M as lo,N as St,O as co,P as At,R as Ve,S as st,T as _e,X as ho,b as Je,da as ye,ea as uo,f as Yt,j as Jt,k as Qt,ka as fo,m as Zt,n as Kt,o as eo,q as ot,r as ae,u as at,x as to,y as it,z as Qe}from"./pedaco-F3VVVZHG.js";import"./pedaco-B7RI7UZ4.js";var nt=Qt,_o=Ve+_e+`
 uniform vec3 uMin,uExt; uniform vec2 uUmin,uUext; uniform float uBoca;
 in vec4 pos; in vec4 nor; in vec2 uv; in vec4 cor; in vec4 vis; in vec4 osso; in vec4 dob;
 uniform mat4 viewMatrix, projectionMatrix;

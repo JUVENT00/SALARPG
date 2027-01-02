@@ -18,8 +18,11 @@ def limpo(n):
         for a in 'VNUC': m[a]=m[a][u]
         return m
     gl=m["glb"];m=normal(guarda(m,~sai[fc]));m["glb"]=gl
+    info=None
+    if 'contas' in c: import contas;m,info=contas.tira(m,guarda)
     if 'corta' in c: m=guarda(m,~c['corta'](m['V'])[m['F']].any(1))
     if c.get('pele',True): v=visivel(m['V'],m['F'],48,lim=c.get('lim',2));m=guarda(m,v)
+    if info is not None: m=contas.poe(m,info)
     m['comp']=pecas(m['V'],m['F'])[0];return m
 if __name__=='__main__':
     for n in sys.argv[1:]: m=limpo(n);print(n,len(m['V']),len(m['F']),m['V'].min(0).round(3),m['V'].max(0).round(3));dupla(m,f'/home/claude/bichos/prev/{n}.jpg')

@@ -36,3 +36,6 @@ def panda(d):
     c=d['cor'].copy();P=d['P'];br=c.min(1)>.55;q=np.where(br)[0];n=fb(P[q]*np.array([46,15,46]),4);c[q]*=(.80+.16*n)[:,None]*np.array([1.,.965,.90]);N=d['N'].copy();N[q]=nrm(N[q]+.16*np.stack([fb(P[q]*np.array([60,20,60]),20+i) for i in range(3)],1));return c,N,np.where(br,.9,d['rug'])
 def raposa(d):
     c=d['cor'].copy();P=d['P'];N=d['N'].copy();pe=(d['mat']=='T_Body');q=np.where(pe)[0];n=fb(P[q]*np.array([60,18,60]),4);n2=fb(P[q]*np.array([130,40,130]),5);c[q]*=(.90+.14*n+.09*n2)[:,None];N[q]=nrm(N[q]+.13*np.stack([fb(P[q]*np.array([90,28,90]),20+i) for i in range(3)],1));return c,N,d['rug']
+
+def tartaruga(d):
+    q=d['mat']=='conta';rug=d['rug'];P=d['P'];rug[q]=np.clip(.36+.12*fb(P[q]*60,7),.24,.6);return d['cor'],d['N'],rug
