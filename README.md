@@ -40,9 +40,9 @@ Fechou o jogo? É só abrir de novo: você volta pra mesma cadeira. Trocou de ce
 
 Hoje o banco está no **modo teste**: qualquer pessoa que ache o endereço consegue ler e apagar. O modo teste vence sozinho no fim de janeiro de 2027, e aí o jogo para de salvar até as regras serem ligadas.
 
-1. Abre a parte de [login do Firebase](https://console.firebase.google.com/project/salarpg/authentication/providers) e liga o acesso **Anônimo**. As regras só deixam entrar quem tem esse crachá.
+1. Abre a parte de [login do Firebase](https://console.firebase.google.com/project/salarpg/authentication/providers) (menu **Authentication**, aba do método de login) e liga o acesso **Anônimo**. As regras só deixam entrar quem tem esse crachá.
 2. Abre o [`database.rules.json`](database.rules.json), toca nos três pontinhos logo em cima do código e em **Copy**. No computador é o botão de copiar, no mesmo lugar.
-3. Abre as [regras do banco](https://console.firebase.google.com/project/salarpg/database/salarpg-default-rtdb/rules), apaga o que está lá, cola e aperta **Publicar**.
+3. Abre as [regras do banco](https://console.firebase.google.com/project/salarpg/database/salarpg-default-rtdb/rules) (menu **Realtime Database**, aba **Regras**), apaga o que está lá, cola e aperta **Publicar**.
 4. Abre o jogo, cria uma mesa e toca no nome dela. Se o papel ainda falar em **modo teste**, as regras não entraram: refaz o passo 3. Se a mesa nem abrir, o jogo diz qual passo faltou.
 
 Mesa criada antes disso continua valendo.
