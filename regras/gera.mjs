@@ -18,7 +18,10 @@ const bool = { '.validate': 'newData.isBoolean()' };
 const agora = { '.validate': 'newData.val() === now' };
 // 'de' tem que ser um jogador que esse aparelho controla
 const deMeu = { '.validate': `newData.isString() && ${dono('newData.val()')}` };
-const CODIGO = '/^[A-HJ-NP-Z2-9]{5}$/', VOLTA = '/^[A-Z]{3,10}-[A-HJ-NP-Z2-9]{4}$/', BICHO = '/^[a-z0-9-]{2,20}$/', DADO = '/^d(4|6|8|10|12|20)$/', CANAL = '/^[A-Za-z0-9_-]{22,60}$/';
+const CODIGO = '/^[A-HJ-NP-Z2-9]{5}$/', VOLTA = '/^[A-Z]{3,10}-[A-HJ-NP-Z2-9]{4}$/', BICHO = '/^[a-z0-9-]{2,20}$/', DADO = '/^d(4|6|8|10|12|20)$/', CANAL = '/^[A-Za-z0-9_-]{22,60}$/', ICONE = '/^[a-z0-9_-]{2,24}$/', MAIS = '/^(d(4|6|8|10|12|20)[.][0-9]{1,2}[.][0-9]{1,10},?){1,12}$/';
+const casa = re => ({ '.validate': `newData.isString() && newData.val().matches(${re})` }), soMestre = v => ({ '.validate': e(mestre, v) });
+// um item: nome, desenho, raridade e o que ele faz. `trava` impede o jogador de mudar o que o mestre deu
+const item = trava => { const f = { nome: texto(1, 40), descricao: texto(0, 400), tipo: casa('/^[a-z]{2,16}$/'), raridade: num(1, 4), icone: casa(ICONE), efeito: texto(0, 200), preco: num(0, 99999), base: casa(ICONE), qtd: num(1, 99) }; if (trava) for (const k in f) f[k] = { '.validate': e(f[k]['.validate'], k === 'qtd' ? `(${mestre} || newData.val() <= data.val())` : `(${mestre} || newData.val() === data.val())`) }; return f; };
 const faces = "(" + [4, 6, 8, 10, 12, 20].map(n => `(newData.child('tipo').val() === 'd${n}' && newData.child('resultado').val() <= ${n})`).join(' || ') + ")";
 const inteiro = "newData.child('resultado').val() % 1 === 0 && newData.child('resultado').val() >= 1";
 
@@ -128,15 +131,46 @@ const rules = {
             `newData.child('secreta').val() !== true && ${inteiro} && ${faces}`,
             `newData.child('secreta').val() === true && !newData.child('resultado').exists() && ${mestre}`),
           de: deMeu, tipo: { '.validate': `newData.isString() && newData.val().matches(${DADO})` },
-          resultado: num(1, 20), semente: num(0, 4294967295), secreta: bool, hora: agora, $outro: nada
+          resultado: num(1, 20), semente: num(0, 4294967295), secreta: bool, hora: agora,
+          // o que esse dado quer dizer na partida: teste, iniciativa, golpe, habilidade, item, ou o mestre jogando por um monstro
+          rotulo: texto(1, 40), soma: num(-20, 99), dif: num(0, 99), acao: casa('/^(teste|ini|atq|hab|item|mon)$/'), alvo: texto(1, 40), mais: casa(MAIS), fixo: num(-99, 999), vezes: num(1, 8), n: num(0, 999999), item: texto(1, 40), quem: soMestre('newData.isString() && newData.val().length <= 40'), $outro: nada
         }
       },
+      // pedido pro mestre resolver: usar item, passar item, comprar, passar a vez. Some assim que ele resolve
+      acoes: {
+        $acao: {
+          '.write': e(logado, naoBanido, ou('!data.exists() && newData.exists()', e('!newData.exists()', ou(mestre, dono("data.child('de').val()"))))),
+          '.validate': "newData.hasChildren(['de', 'tipo', 'hora'])",
+          de: deMeu, tipo: casa('/^(usar|passar|comprar|vez)$/'), item: texto(1, 40), alvo: texto(1, 40), n: num(0, 999999), hora: agora, $outro: nada
+        }
+      },
+      // o que aconteceu de verdade na mesa: golpe, cura, prêmio, item que deslizou. Só o aparelho do mestre escreve
+      lances: {
+        '.indexOn': 'hora',
+        $lance: {
+          '.write': e(logado, mestre, '(!data.exists() || !newData.exists())'),
+          '.validate': "newData.hasChildren(['tipo', 'hora'])",
+          tipo: casa('/^[a-z]{2,12}$/'), de: texto(0, 40), para: texto(0, 40), dado: texto(0, 40), ok: num(0, 9), valor: num(-99999, 99999), texto: texto(0, 400), item: { nome: texto(1, 40), icone: casa(ICONE), raridade: num(1, 4), $outro: nada }, hora: agora, $outro: nada
+        }
+      },
+      // a vida que aparece em cima do bicho, e as ajudas que ele está carregando
+      vidas: {
+        $jogador: {
+          '.write': e(logado, ou(dono('$jogador'), mestre)),
+          '.validate': "newData.hasChildren(['v', 'm'])",
+          v: num(0, 99999), m: num(0, 99999), c: { '.validate': 'newData.isString() && newData.val().length <= 20' }, n: num(1, 99), e: { $k: { '.validate': '$k.matches(/^[a-z]{2,12}$/) && newData.isNumber()' } }, $outro: nada
+        }
+      },
+      // o mestre pede um teste, mostra uma cena ou abre a loja
+      teste: { '.write': e(logado, mestre), '.validate': "newData.hasChildren(['id', 'campo', 'nome', 'dif', 'para', 'hora'])", id: texto(1, 40), campo: texto(1, 24), nome: texto(1, 24), dif: num(1, 99), pra: texto(0, 160), para: texto(1, 40), perde: texto(0, 12), ganha: texto(0, 60), hora: agora, $outro: nada },
+      cena: { '.write': e(logado, mestre), '.validate': "newData.hasChildren(['titulo', 'arte', 'hora'])", titulo: texto(0, 60), texto: texto(0, 1600), arte: casa(ICONE), hora: agora, $outro: nada },
+      loja: { '.write': e(logado, mestre), nome: texto(0, 40), aberta: bool, itens: { $i: { ...item(false), $outro: nada } }, $outro: nada },
       // só o mestre mexe
       campos: {
         '.write': e(logado, mestre),
         $campo: {
           '.validate': "newData.hasChildren(['nome', 'tipo'])",
-          nome: texto(1, 24), tipo: { '.validate': 'newData.isString() && newData.val().matches(/^(numero|texto|vida)$/)' }, ordem: num(0, 99), $outro: nada
+          nome: texto(1, 24), tipo: { '.validate': 'newData.isString() && newData.val().matches(/^(numero|texto|vida|barra|atributo|classe)$/)' }, ordem: num(0, 99), $outro: nada
         }
       },
       mapa: {
@@ -147,15 +181,24 @@ const rules = {
       },
       combate: {
         '.write': e(logado, mestre),
-        ativo: bool, vez: num(0, 99),
-        fila: { $i: { quem: texto(1, 40), nome: texto(1, 24), valor: num(-20, 60), $outro: nada } },
+        ativo: bool, vez: num(0, 99), fase: casa('/^(iniciativa|luta)$/'), rodada: num(0, 999), n: num(0, 999999), golpe: num(0, 9),
+        fila: { $i: { quem: texto(1, 40), nome: texto(1, 24), valor: num(-20, 60), tipo: casa('/^(j|m)$/'), arte: casa(ICONE), estado: texto(1, 12), espera: bool, cor: num(0, 9), $outro: nada } },
         $outro: nada
       },
       som: { '.write': e(logado, mestre), faixa: texto(1, 24), desde: agora, volume: num(0, 1), $outro: nada },
       voz: {
         modo: { '.write': e(logado, mestre), '.validate': "newData.isString() && newData.val().matches(/^(livre|mestre|vez)$/)" },
-        vez: { '.write': e(logado, mestre), '.validate': 'newData.isString() && newData.val().length <= 40' },
-        mudos: { $jogador: { '.write': e(logado, mestre), '.validate': 'newData.val() === true' } }
+        // quem está com a palavra pode passar ela adiante antes do tempo acabar
+        vez: { '.write': e(logado, ou(mestre, e('newData.exists()', dono(`${S}.child('voz/vez').val()`)))), '.validate': `newData.isString() && ${S}.child('jogadores').child(newData.val()).exists()` },
+        desde: { '.write': e(logado, ou(mestre, dono(`${S}.child('voz/vez').val()`))), ...agora },
+        tempo: { '.write': e(logado, mestre), ...num(10, 600) },
+        mudos: { '.write': e(logado, mestre), $jogador: { '.validate': 'newData.val() === true' } },
+        // quem está com a voz ligada, e a sessão dela
+        ligados: { $jogador: { '.write': e(logado, ou(e(naoBanido, dono('$jogador')), e('!newData.exists()', mestre))), s: texto(4, 16), mic: bool, hora: agora, $outro: nada } },
+        // votação: qualquer um da mesa abre, uma por vez. quem fecha é o aparelho do mestre
+        votacao: { '.write': e(logado, ou(mestre, e(naoBanido, 'newData.exists()', ou('!data.exists()', "data.child('fim').val() < now"), dono("newData.child('de').val()")))), '.validate': "newData.hasChildren(['id', 'tipo', 'de', 'fim'])", id: texto(4, 10), tipo: casa('/^(mudo|mestre|vez|livre)$/'), alvo: texto(1, 40), de: deMeu, fim: { '.validate': 'newData.isNumber() && newData.val() > now && newData.val() < now + 40000' }, $outro: nada },
+        votos: { '.write': e(logado, mestre), $jogador: { '.write': e(logado, naoBanido, dono('$jogador')), '.validate': texto(5, 12)['.validate'] } },
+        $outro: nada
       },
       $outro: nada
     }
@@ -219,8 +262,10 @@ const rules = {
       },
       monstros: {
         '.read': e(logado, mestre), '.write': e(logado, mestre),
-        $monstro: { '.validate': "newData.hasChildren(['nome'])", nome: texto(1, 40), vida: num(-9999, 99999), vidaMax: num(0, 99999), nota: texto(0, 2000), $outro: nada }
+        $monstro: { '.validate': "newData.hasChildren(['nome'])", nome: texto(1, 40), vida: num(-9999, 99999), vidaMax: num(0, 99999), nota: texto(0, 2000), defesa: num(0, 99), ataque: num(-20, 99), dano: texto(0, 16), golpes: num(1, 9), xp: num(0, 99999), ouro: num(0, 99999), arte: casa(ICONE), jeito: texto(0, 300), $outro: nada }
       },
+      // em que aventura e em que cena o mestre está
+      aventura: { '.read': e(logado, mestre), '.write': e(logado, mestre), id: texto(1, 24), cena: num(0, 99), feito: { $k: bool }, $outro: nada },
       // cada um vê a própria ficha; o mestre vê e edita todas
       fichas: {
         '.read': e(logado, mestre),
@@ -232,19 +277,21 @@ const rules = {
             $item: {
               // item novo só o mestre dá; o jogador pode jogar fora
               '.validate': `${ou(mestre, 'data.exists()')} && newData.hasChildren(['nome'])`,
-              nome: texto(1, 40), descricao: texto(0, 400), hora: { '.validate': 'newData.isNumber()' }, $outro: nada
+              ...item(true), equipado: bool, hora: { '.validate': 'newData.isNumber()' }, $outro: nada
             }
           },
+          // o mestre já entregou os itens de começo?
+          kit: soMestre('newData.isBoolean()'),
           $outro: nada
         }
       },
       // recados do WebRTC (voz): só quem recebe lê
       sinais: {
         $para: {
-          '.read': e(logado, dono('$para')),
+          '.read': e(logado, dono('$para')), '.write': e(logado, dono('$para'), '!newData.exists()'),
           $de: {
             '.write': e(logado, naoBanido, ou(dono('$de'), e('!newData.exists()', dono('$para')))),
-            $i: { '.validate': "newData.hasChildren(['t', 'd']) ", t: texto(1, 12), d: texto(1, 12000), $outro: nada }
+            $i: { '.write': e(logado, dono('$para'), '!newData.exists()'), '.validate': "newData.hasChildren(['t', 'd']) ", t: texto(1, 12), d: texto(1, 12000), $outro: nada }
           }
         }
       },

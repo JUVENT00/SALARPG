@@ -69,7 +69,7 @@ export class Bicho {
     this.ossos = Array.from({ length: 27 }, (_, i) => new THREE.Vector4(i % 3 === 0 ? 1 : 0, i % 3 === 1 ? 1 : 0, i % 3 === 2 ? 1 : 0, 0)); this.mundo = new THREE.Matrix4(); this.Lp = Array.from({ length: NL }, () => new THREE.Vector3(0, 1, 0)); this.Lc = Array.from({ length: NL }, () => new THREE.Vector3()); this.SH = Array.from({ length: 9 }, () => new THREE.Vector3());
     this.un = { uCam: luz.uCam, uAmb: luz.uAmb, uAmbF: luz.uAmbF, uLp: { value: this.Lp }, uLc: { value: this.Lc }, uSH: { value: this.SH }, uMin: { value: c.min }, uExt: { value: c.max.map((v, i) => v - c.min[i]) }, uMundo: { value: this.mundo }, uOsso: { value: this.ossos }, uC: { value: d.c }, uN: { value: d.n }, uOe: { value: Oe }, uOl: { value: Ol }, uPisca: { value: 0 }, uAceso: { value: (ELENCO[nome] || {}).olho || 0 }, uPrim: { value: 0 }, uSurge: { value: 1 }, uSono: { value: 0 }, uT: luz.uT };
     this.mat = new THREE.RawShaderMaterial({ glslVersion: G, vertexShader: progs[k][0], fragmentShader: progs[k][1], uniforms: this.un, side: THREE.DoubleSide }); guardado[k] = guardado[k] || this.mat; this.fixo = guardado[k] === this.mat; this.raiz = new THREE.Group(); this.raiz.matrixAutoUpdate = false; const me = this.malha = new THREE.Mesh(d.g, this.mat); me.frustumCulled = false; this.raiz.add(me); if (c.brasa) this.brasas(c.brasa, luz);
-    this.s = { resp: sorte(0, 9), rit: sorte(.85, 1.15), yaw: 0, pit: 0, rol: 0, vy: 0, vp: 0, alvo: null, ate: 0, pisca: sorte(1, 5), pk: 0, sem: sorte(0, 99), joga: -1, fala: 0, sono: 0, querSono: 0, surge: 1, tremor: 0 }; this.lugar = -1; this.olha = null; this.cab = [0, 1.2, 0];
+    this.s = { resp: sorte(0, 9), rit: sorte(.85, 1.15), yaw: 0, pit: 0, rol: 0, vy: 0, vp: 0, alvo: null, ate: 0, pisca: sorte(1, 5), pk: 0, sem: sorte(0, 99), joga: -1, fala: 0, sono: 0, querSono: 0, surge: 1, tremor: 0, caido: 0, querCaido: 0, dano: 0 }; this.lugar = -1; this.olha = null; this.cab = [0, 1.2, 0];
     // medidas do braço
     for (const l of 'ED') { const S = this.J['braco' + l], E = this.J['ante' + l], W = this.J['mao' + l]; this['b' + l] = { S, E, W, P: this.J['ponta' + l], l1: tam(sub(E, S)), l2: tam(sub(W, E)) }; }
   }
@@ -82,23 +82,27 @@ export class Bicho {
   }
   senta(s) { this.lugar = s; const l = lugar(s), c = Math.cos(l.ry), k = Math.sin(l.ry); this.mundo.set(c, 0, k, l.x, 0, 1, 0, 0, -k, 0, c, l.z, 0, 0, 0, 1); this.cab = praSala(s, 0, this.J.cabeca[1] + .12, this.J.cabeca[2] + .05); }
   /** topo da cabeça, em pontos da sala: é onde o nome flutua */
-  topo(o) { return praSala(this.lugar, 0, this.J.topo[1] + .055 + (this.desce || 0), pr(-.2, .2, this.J.topo[2]), o); }
+  topo(o) { const c = su(this.s.caido); return praSala(this.lugar, 0, this.J.topo[1] + .055 + (this.desce || 0) - c * (this.J.topo[1] - .96) * .9, pr(-.2, .2, this.J.topo[2]) + c * .26, o); }
+  /** levou pancada: o corpo vai pra trás num tranco */
+  apanha(f = 1) { this.s.dano = Math.max(this.s.dano, f); }
+  /** vida zerada: desaba por cima da mesa, e levanta quando alguém cura */
+  cai(sim) { this.s.querCaido = sim ? 1 : 0; }
   surge() { this.s.surge = 0; } joga() { this.s.joga = 0; } fala(d = 1.6) { this.s.fala = Math.max(this.s.fala, d); }
   /** p = ponto da sala pra onde olhar, d = por quanto tempo */
   mira(p, d = 2) { this.s.alvo = p; this.s.ate = d; }
   passo(t, dt, roda) {
-    const s = this.s, J = this.J, u = this.un; if (s.surge < 1) s.surge = Math.min(1, s.surge + dt / 1.25); u.uSurge.value = s.surge; s.sono += (s.querSono - s.sono) * (1 - Math.exp(-dt * 2.2)); if (s.sono < .003 && !s.querSono) s.sono = 0; u.uSono.value = s.sono;
+    const s = this.s, J = this.J, u = this.un; if (s.surge < 1) s.surge = Math.min(1, s.surge + dt / 1.25); u.uSurge.value = s.surge; s.sono += (s.querSono - s.sono) * (1 - Math.exp(-dt * 2.2)); if (s.sono < .003 && !s.querSono) s.sono = 0; s.caido += (s.querCaido - s.caido) * (1 - Math.exp(-dt * (s.querCaido ? 3.6 : 2.4))); if (s.caido < .003 && !s.querCaido) s.caido = 0; s.dano *= Math.exp(-dt * 4.6); const cai = su(s.caido), tr = s.dano * Math.cos((1 - s.dano) * 5); u.uSono.value = Math.max(s.sono, cai);
     // pra onde olha
     s.ate -= dt; if (s.ate < 0) { s.ate = sorte(1.6, 5.2); s.alvo = roda ? roda(this) : null; }
     let qy = 0, qp = .04; if (s.alvo) { const a = praCadeira(this.lugar, s.alvo[0], s.alvo[1], s.alvo[2]), c = J.cabeca, d = [a[0] - c[0], a[1] - c[1] - .13, a[2] - c[2] - .05], h = Math.hypot(d[0], d[2]); qy = pr(-1.02, 1.02, Math.atan2(d[0], Math.max(.05, d[2]))); qp = pr(-.34, .44, Math.atan2(-d[1], h)); }
-    qy *= 1 - s.sono; qp = qp * (1 - s.sono) + .38 * s.sono; s.vy += ((qy - s.yaw) * 26 - s.vy * 9.2) * dt; s.vp += ((qp - s.pit) * 26 - s.vp * 9.2) * dt; s.yaw += s.vy * dt; s.pit += s.vp * dt; if (!(Math.abs(s.yaw) < 3)) s.yaw = s.vy = 0; if (!(Math.abs(s.pit) < 3)) s.pit = s.vp = 0;
+    qy = qy * (1 - s.sono) * (1 - cai) + cai * (s.sem > 50 ? .55 : -.55); qp = (qp * (1 - s.sono) + .38 * s.sono) * (1 - cai) + .30 * cai; s.vy += ((qy - s.yaw) * 26 - s.vy * 9.2) * dt; s.vp += ((qp - s.pit) * 26 - s.vp * 9.2) * dt; s.yaw += s.vy * dt; s.pit += s.vp * dt; if (!(Math.abs(s.yaw) < 3)) s.yaw = s.vy = 0; if (!(Math.abs(s.pit) < 3)) s.pit = s.vp = 0;
     // pisca
-    s.pisca -= dt; if (s.pisca < 0) { s.pk = .0001; s.pisca = Math.random() < .18 ? .28 : sorte(1.8, 6.5); } let pk = 0; if (s.pk > 0) { s.pk += dt; pk = s.pk < .07 ? su(s.pk / .07) : s.pk < .11 ? 1 : 1 - su((s.pk - .11) / .15); if (s.pk > .27) s.pk = 0; } u.uPisca.value = Math.max(pk, su(s.sono * 1.3));
+    s.pisca -= dt; if (s.pisca < 0) { s.pk = .0001; s.pisca = Math.random() < .18 ? .28 : sorte(1.8, 6.5); } let pk = 0; if (s.pk > 0) { s.pk += dt; pk = s.pk < .07 ? su(s.pk / .07) : s.pk < .11 ? 1 : 1 - su((s.pk - .11) / .15); if (s.pk > .27) s.pk = 0; } u.uPisca.value = Math.max(pk, su(s.sono * 1.3), su(s.caido * 1.3), su(s.dano * 1.6));
     // respira
     const w = t * 1.55 * s.rit + s.resp, re = Math.sin(w) * (.9 + .1 * Math.sin(w * .31)), lento = Math.sin(t * .37 + s.sem) * .6 + Math.sin(t * .83 + s.sem * 2) * .4; s.fala = Math.max(0, s.fala - dt); const fa = su(s.fala * 2.5), ac = fa * (Math.sin(t * 7.1 + s.sem) * .5 + Math.sin(t * 4.3) * .5);
-    const R1 = mm(rx(-.011 * re + .012 * lento + s.pit * .10 + .05 * s.sono), mm(ry(s.yaw * .17 + .012 * Math.sin(t * .29 + s.sem)), rz(.007 * lento))), jp = J.peito, M1 = p => som(mv(R1, sub(p, jp)), [jp[0], jp[1] + .0028 * re, jp[2]]);
+    const R1 = mm(rx(-.011 * re + .012 * lento + s.pit * .10 + .05 * s.sono + .80 * cai - .17 * tr), mm(ry(s.yaw * .17 + .012 * Math.sin(t * .29 + s.sem)), rz(.007 * lento))), jp = J.peito, jy = jp[1] + .0028 * re - .035 * cai, jz = jp[2] + .05 * cai, M1 = p => som(mv(R1, sub(p, jp)), [jp[0], jy, jz]);
     const R2 = mm(ry(s.yaw * .86), mm(rx(s.pit * .88 + .010 * re + ac * .055), rz(.030 * lento - s.yaw * .07 + fa * .03 * Math.sin(t * 2.7)))), jc = M1(J.cabeca);
-    this.poe(0, ID, [0, 0, 0], [0, 0, 0]); this.poe(1, R1, jp, [jp[0], jp[1] + .0028 * re, jp[2]]); this.poe(2, R2, J.cabeca, jc);
+    this.poe(0, ID, [0, 0, 0], [0, 0, 0]); this.poe(1, R1, jp, [jp[0], jy, jz]); this.poe(2, R2, J.cabeca, jc);
     // braços: a mão fica plantada na mesa; quando joga o dado ela pega, chacoalha e solta
     for (const l of 'ED') { const b = this['b' + l], e = l === 'E' ? 1 : -1; let W = b.W, Rm = ID;
       if (l === 'D' && s.joga >= 0) { const k = s.joga, pega = su(k / .24), sobe = su((k - .22) / .20), solta = su((k - .60) / .13), volta = su((k - .86) / .40), ch = sobe * (1 - solta) * Math.sin(k * 46) * .018; const a = [-b.W[0] * .72 + b.W[0] * .0, .012, .075].map((v, i) => i === 0 ? v * pega * .55 : v * pega); W = [b.W[0] + a[0] + ch, b.W[1] + a[1] + sobe * .165 - solta * .115, b.W[2] + a[2] - sobe * .11 + solta * .15].map((v, i) => v + (b.W[i] - v) * volta); Rm = mm(rx((-.55 * sobe + .75 * solta) * (1 - volta)), rz(.5 * sobe * (1 - solta) * (1 - volta))); }

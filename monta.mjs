@@ -7,7 +7,7 @@ const teste = process.argv.slice(2);
 if (!teste.length) for (const f of fs.readdirSync('js')) fs.unlinkSync('js/' + f);
 await build({ entryPoints: teste.length ? teste : ['src/rpg/jogo.js', 'src/conversa.js'], splitting: !teste.length, entryNames: '[name]', chunkNames: 'pedaco-[hash]', bundle: true, format: 'esm', minify: true, target: 'es2022', outdir: teste.length ? 'out' : 'js', define: { PESOS: JSON.stringify(pesos) }, legalComments: teste.length ? 'none' : 'linked', logLevel: 'warning' });
 if (!teste.length) {
-  const m = { jogo: marca(le('js/jogo.js')), conversa: marca(le('js/conversa.js')), estilo: marca(le('estilo.css')), cconversa: marca(le('conversa.css')), cjogo: marca(le('jogo.css')) };
-  for (const f of ['index.html', 'lobo.html']) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/(js\/jogo\.js\?v=)\w+/, '$1' + m.jogo).replace(/("jogo\.css\?v=)\w+/, '$1' + m.cjogo).replace(/(js\/conversa\.js\?v=)\w+/, '$1' + m.conversa).replace(/("estilo\.css\?v=)\w+/, '$1' + m.estilo).replace(/("conversa\.css\?v=)\w+/, '$1' + m.cconversa));
+  const m = { jogo: marca(le('js/jogo.js')), conversa: marca(le('js/conversa.js')), estilo: marca(le('estilo.css')), cconversa: marca(le('conversa.css')), cjogo: marca(le('jogo.css')), cpartida: marca(le('partida.css')) };
+  for (const f of ['index.html', 'lobo.html']) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/(js\/jogo\.js\?v=)\w+/, '$1' + m.jogo).replace(/("jogo\.css\?v=)\w+/, '$1' + m.cjogo).replace(/("partida\.css\?v=)\w+/, '$1' + m.cpartida).replace(/(js\/conversa\.js\?v=)\w+/, '$1' + m.conversa).replace(/("estilo\.css\?v=)\w+/, '$1' + m.estilo).replace(/("conversa\.css\?v=)\w+/, '$1' + m.cconversa));
   console.log('montado', Object.values(m).join(' '), (Object.values(pesos).reduce((a, x) => a + x[0], 0) / 1e6).toFixed(1) + ' MB de arquivos', fs.readdirSync('js').filter(x => x.endsWith('.js')).map(x => x + ' ' + (fs.statSync('js/' + x).size / 1e3 | 0) + 'KB').join(', '));
 }

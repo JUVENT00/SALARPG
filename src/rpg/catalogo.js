@@ -1,0 +1,71 @@
+// O catálogo: itens prontos pro mestre dar, vender ou esconder num baú. A ordem é a mesma dos desenhos em assets/ui/itens.webp.
+import { dizEfeito } from './sistema.js';
+// id: [nome, tipo, raridade 1 a 4, preço, efeito, descrição]
+const L = {
+  adaga: ['Adaga do Beco', 'arma', 1, 12, 'dano=1d6;atrib=agilidade;acerto=1', 'Leve, rápida e fácil de esconder na bota.'],
+  espada_velha: ['Espada Enferrujada', 'arma', 1, 14, 'dano=1d8;atrib=forca', 'Já foi bonita. Hoje corta mais pela ferrugem.'],
+  machado: ['Machado de Lenhador', 'arma', 1, 16, 'dano=1d8;atrib=forca', 'Racha lenha, porta e, com jeito, escudo.'],
+  maca: ['Maça do Peregrino', 'arma', 1, 14, 'dano=1d6;atrib=carisma;mais=1', 'Benzida por três padres e uma vó.'],
+  cajado: ['Cajado Retorcido', 'arma', 1, 14, 'dano=1d6;atrib=inteligencia', 'Brota uma folha nova quando você mente.'],
+  arco: ['Arco de Teixo', 'arma', 1, 18, 'dano=1d8;atrib=agilidade', 'Madeira escura, corda boa, nenhum barulho.'],
+  alaude: ['Alaúde de Estrada', 'arma', 1, 15, 'dano=1d6;atrib=carisma', 'A nota certa dói mais que pedrada.'],
+  lanca: ['Lança do Juramento', 'arma', 2, 45, 'dano=1d10;atrib=forca;acerto=1', 'Tem um nome riscado no cabo. Não é o seu. Ainda.'],
+  cimitarra: ['Cimitarra do Deserto', 'arma', 2, 48, 'dano=1d8;atrib=agilidade;acerto=1;mais=1', 'Assobia quando corta o ar.'],
+  arco_real: ['Arco da Guarda Vermelha', 'arma', 2, 50, 'dano=1d10;atrib=agilidade;acerto=1', 'A guarda acabou. O arco ficou.'],
+  espada_real: ['Espada da Guarda Real', 'arma', 2, 55, 'dano=1d10;atrib=forca;acerto=1;mais=1', 'A pedra do cabo esfria perto de mentira.'],
+  cajado_astral: ['Cajado das Luas', 'arma', 3, 120, 'dano=1d10;atrib=inteligencia;acerto=2;mana=6', 'As estrelinhas giram sozinhas de madrugada.'],
+  machado_anao: ['Machado do Ferreiro Anão', 'arma', 3, 125, 'dano=1d12;atrib=forca;acerto=1;mais=2', 'Ele fez um só. Disse que dois seria exagero.'],
+  espada_sol: ['Lâmina do Sol Antigo', 'arma', 4, 300, 'dano=1d12;atrib=maior;acerto=2;mais=3', 'Clareia o quarto. Ninguém dorme perto dela.'],
+  couro: ['Colete de Couro', 'corpo', 1, 20, 'defesa=1', 'Costura grossa, cheiro forte.'],
+  peitoral: ['Peitoral de Aço', 'corpo', 2, 70, 'defesa=3;agilidade=-1', 'Pesa, aperta e salva a sua vida.'],
+  escudo: ['Escudo de Carvalho', 'escudo', 1, 18, 'defesa=1', 'Cada risco nele era pra ser em você.'],
+  escudo_dragao: ['Escudo do Dragão', 'escudo', 3, 130, 'defesa=3', 'Os dois dragões trocam de lado quando ninguém olha.'],
+  elmo: ['Elmo do Vigia', 'cabeca', 2, 45, 'defesa=1;vida=3', 'O último dono passou 30 anos sem dormir em serviço.'],
+  capa: ['Capa da Neblina', 'costas', 2, 50, 'agilidade=1;defesa=1', 'A barra dela nunca encosta no chão.'],
+  botas: ['Botas de Andarilho', 'pes', 1, 25, 'agilidade=1', 'Sabem o caminho de casa melhor que você.'],
+  anel2: ['Anel da Coragem', 'dedo', 2, 45, 'forca=1;vida=3', 'Esquenta quando o dono pensa em fugir.'],
+  anel: ['Anel do Olho Verde', 'dedo', 3, 110, 'inteligencia=2;mana=4', 'A pedra pisca. Uma vez por dia, só.'],
+  amuleto: ['Coração de Brasa', 'pescoco', 3, 120, 'vida=10', 'Bate junto com o seu, meio atrasado.'],
+  coroa: ['Coroa do Rei Esquecido', 'cabeca', 4, 280, 'carisma=3;defesa=2', 'Quem põe na cabeça ouve uma festa bem longe.'],
+  cura: ['Poção de Cura', 'pocao', 1, 12, 'cura=10', 'Tem gosto de cereja e de remédio.'],
+  cura_grande: ['Poção de Cura Forte', 'pocao', 2, 30, 'cura=22', 'Mais escura, mais grossa, muito melhor.'],
+  mana: ['Poção de Mana', 'pocao', 1, 12, 'energia=8', 'Deixa a língua azul até amanhã.'],
+  antidoto: ['Caldo Verde da Vó', 'pocao', 1, 7, 'cura=5', 'Tira veneno, enjoo e soluço. Não pergunta do que é.'],
+  elixir: ['Elixir do Touro', 'pocao', 2, 28, 'dobro=1', 'Um gole e você quer empurrar a parede.'],
+  veneno: ['Veneno de Aranha', 'pocao', 2, 24, 'veneno=8', 'Passa na arma. Não lambe.'],
+  fenix: ['Lágrima de Fênix', 'pocao', 4, 150, 'levanta=1;cura=99', 'Uma gota, e a morte muda de ideia.'],
+  pao: ['Pão de Viagem', 'comida', 1, 3, 'cura=4', 'Duro por fora, abraço por dentro.'],
+  caneca: ['Hidromel da Casa', 'comida', 1, 4, 'cura=2;energia=4', 'O segredo da Dona Jurema é não lavar o barril.'],
+  queijo: ['Queijo Fedido', 'comida', 1, 3, 'cura=3', 'Todo mundo sabe que está com você.'],
+  cogumelo: ['Cogumelo Suspeito', 'comida', 1, 4, 'duvida=1', 'Bonito demais pra ser boa ideia.'],
+  perg_fogo: ['Pergaminho da Bola de Fogo', 'pergaminho', 2, 40, 'queima=2d6', 'Lê em voz alta. Longe da cortina.'],
+  perg_raio: ['Pergaminho do Raio', 'pergaminho', 2, 42, 'fere=3d8', 'O papel já dá choque.'],
+  perg_luz: ['Pergaminho do Escudo de Luz', 'pergaminho', 2, 30, 'protege=4', 'Dura uma briga. Aproveita.'],
+  bomba: ['Bomba de Pólvora', 'tralha', 1, 18, 'fere=2d6', 'Pavio curto, igual ao de quem fez.'],
+  chifre: ['Chifre de Guerra', 'tralha', 2, 34, 'coragem=2', 'Um sopro e todo mundo lembra por que veio.'],
+  moeda: ['Moeda da Sorte', 'tralha', 2, 25, 'sorte=5', 'Os dois lados são caveira. Mesmo assim funciona.'],
+  gema: ['Rubi Bruto', 'tralha', 2, 50, 'ouro=50', 'Ainda nem foi lapidado e já dá briga.'],
+  bolsa: ['Bolsinha de Moedas', 'tralha', 1, 15, 'ouro=15', 'Alguém deve estar procurando.'],
+  lanterna: ['Lanterna de Óleo', 'tralha', 1, 10, '', 'Clareia o escuro e atrai o que mora nele.'],
+  corda: ['Corda de Cânhamo', 'tralha', 1, 6, '', 'Quinze metros. Sempre falta um.'],
+  osso: ['Osso Roído', 'tralha', 1, 1, '', 'Alguém jantou. Alguém foi jantado.'],
+  pena: ['Pena de Coruja', 'tralha', 1, 2, '', 'Silenciosa até caindo.'],
+  chave_mestra: ['Chave Mestra', 'chave', 1, 20, '', 'Abre fechadura simples. As difíceis pedem jeito: +5 no teste.'],
+  chave_ferro: ['Chave de Ferro', 'chave', 1, 5, '', 'Pesada, fria e mordida numa ponta.'],
+  chave_rei: ['Chave da Cripta', 'chave', 2, 30, '', 'O desenho da ponta é um labirinto.'],
+  mapa: ['Mapa do Túnel', 'missao', 1, 5, '', 'Desenhado com carvão por alguém com pressa.'],
+  diario: ['Diário Molhado', 'missao', 1, 5, '', 'Metade das páginas grudou. A outra metade repete um nome: Anselmo.'],
+  sino: ['Sino de Ninar', 'missao', 2, 35, '', 'Tocado devagar, faz até dragão bocejar.'],
+  cristal: ['Cristal da Memória', 'missao', 3, 90, '', 'Encosta no ouvido: é a voz de alguém chamando alguém.'],
+  grimorio: ['Livro dos Nomes', 'missao', 3, 90, '', 'O último nome escrito ainda está molhado.'],
+  mascara: ['Máscara de Baile', 'missao', 2, 30, 'carisma=1', 'Serve em qualquer focinho.'],
+  ovo: ['Ovo de Pedra', 'missao', 3, 80, '', 'Está morno. Pedra não fica morna.'],
+};
+export const ORDEM = Object.keys(L);
+export const CATALOGO = Object.fromEntries(ORDEM.map((id, n) => { const [nome, tipo, raridade, preco, efeito, descricao] = L[id]; return [id, { base: id, nome, tipo, raridade, preco, efeito, descricao, icone: id, n }]; }));
+/** cópia limpa pra pôr no inventário ou na loja */
+export const copia = (id, mais = {}) => { const { n, ...i } = CATALOGO[id] || CATALOGO.osso; return { ...i, ...mais }; };
+export const GRUPOS = [['arma', 'Armas'], ['veste', 'Armaduras'], ['pocao', 'Poções'], ['pergaminho', 'Pergaminhos'], ['chave', 'Chaves e missão'], ['tralha', 'Comida e tralha']], grupo = t => t === 'arma' ? 'arma' : ['corpo', 'escudo', 'cabeca', 'costas', 'pes', 'dedo', 'pescoco'].includes(t) ? 'veste' : t === 'pocao' ? 'pocao' : t === 'pergaminho' ? 'pergaminho' : t === 'chave' || t === 'missao' ? 'chave' : 'tralha';
+/** o que o mercador traz quando a cena não diz outra coisa */
+export const BANCA = ['cura', 'cura_grande', 'mana', 'antidoto', 'pao', 'bomba', 'perg_luz', 'perg_fogo', 'couro', 'escudo', 'botas', 'anel2', 'espada_real', 'arco_real', 'elmo', 'moeda'];
+export const resumo = i => dizEfeito(i).join('. ');

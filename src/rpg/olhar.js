@@ -8,6 +8,8 @@ export const VISTAS = {
   alto: emPe => monta(emPe ? { nome: 'alto', pos: [0, 2.72, 2.35], alvo: [0, .72, -.34], fov: 50, h: 40, yaw: [-16, 16], pit: [-10, 12], z: [.6, 1.2] } : { nome: 'alto', pos: [2.70, 2.66, -.50], alvo: [-.10, .80, -.50], fov: 42, h: 80, yaw: [-16, 16], pit: [-10, 12], z: [.6, 1.2] }),
   vitrine: s => { if (s === MESTRE) return monta({ nome: 'vitrine', pos: [.46, 1.52, -.72], alvo: [0, 1.20, -2.44], fov: 40, h: 34, yaw: [-20, 20], pit: [-6, 10], z: [.6, 1.25], balanca: .35 }); const a = praSala(s, 0, 1.045, .06), p = praSala(s, .34, 1.20, 1.50); return monta({ nome: 'vitrine', pos: p, alvo: a, fov: 36, h: 30, yaw: [-58, 58], pit: [-8, 26], z: [.55, 1.35], balanca: 1 }); },
   de: o => monta(o),
+  /** na briga: da mesma cadeira, olhando pras miniaturas no meio da mesa */
+  luta: s => { if (s === MESTRE) return monta({ nome: 'assento', olha: true, pos: [-.76, 1.80, -1.46], alvo: [.06, .78, -.15], fov: 45, h: 60, yaw: [-82, 82], pit: [-46, 26], z: [.34, 1.3] }); const p = praSala(s, 0, 1.30, .14), lado = s < 5 ? 1 : -1; return monta({ nome: 'assento', olha: true, pos: p, alvo: [.16 * lado, .90, p[2] * .34 - .12], fov: 47, h: 66, yaw: [-112, 112], pit: [-50, 28], z: [.34, 1.3] }); },
   assento: s => { if (s === MESTRE) return monta({ nome: 'assento', olha: true, pos: [0, 1.50, -2.40], alvo: [0, .96, .1], fov: 46, h: 62, yaw: [-82, 82], pit: [-46, 26], z: [.34, 1.3] }); const p = praSala(s, 0, 1.275, .10), lado = s < 5 ? 1 : -1; return monta({ nome: 'assento', olha: true, pos: p, alvo: [.62 * lado, 1.03, p[2] * .62 - .34], fov: 46, h: 62, yaw: [-112, 112], pit: [-50, 28], z: [.34, 1.3] }); },
 };
 export class Olhar {

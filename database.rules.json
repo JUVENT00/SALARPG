@@ -137,9 +137,242 @@
             "hora": {
               ".validate": "newData.val() === now"
             },
+            "rotulo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "soma": {
+              ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 99"
+            },
+            "dif": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+            },
+            "acao": {
+              ".validate": "newData.isString() && newData.val().matches(/^(teste|ini|atq|hab|item|mon)$/)"
+            },
+            "alvo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "mais": {
+              ".validate": "newData.isString() && newData.val().matches(/^(d(4|6|8|10|12|20)[.][0-9]{1,2}[.][0-9]{1,10},?){1,12}$/)"
+            },
+            "fixo": {
+              ".validate": "newData.isNumber() && newData.val() >= -99 && newData.val() <= 999"
+            },
+            "vezes": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999"
+            },
+            "item": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "quem": {
+              ".validate": "root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid && newData.isString() && newData.val().length <= 40"
+            },
             "$outro": {
               ".validate": false
             }
+          }
+        },
+        "acoes": {
+          "$acao": {
+            ".write": "auth != null && !root.child('salas').child($sala).child('banidos').child(auth.uid).exists() && ((!data.exists() && newData.exists()) || (!newData.exists() && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (root.child('salas').child($sala).child('donos').child(data.child('de').val()).val() === auth.uid))))",
+            ".validate": "newData.hasChildren(['de', 'tipo', 'hora'])",
+            "de": {
+              ".validate": "newData.isString() && root.child('salas').child($sala).child('donos').child(newData.val()).val() === auth.uid"
+            },
+            "tipo": {
+              ".validate": "newData.isString() && newData.val().matches(/^(usar|passar|comprar|vez)$/)"
+            },
+            "item": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "alvo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999"
+            },
+            "hora": {
+              ".validate": "newData.val() === now"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "lances": {
+          ".indexOn": "hora",
+          "$lance": {
+            ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid && ((!data.exists() || !newData.exists()))",
+            ".validate": "newData.hasChildren(['tipo', 'hora'])",
+            "tipo": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
+            },
+            "de": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "para": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "dado": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "ok": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+            },
+            "valor": {
+              ".validate": "newData.isNumber() && newData.val() >= -99999 && newData.val() <= 99999"
+            },
+            "texto": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400"
+            },
+            "item": {
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "icone": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+              },
+              "raridade": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            },
+            "hora": {
+              ".validate": "newData.val() === now"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "vidas": {
+          "$jogador": {
+            ".write": "auth != null && ((root.child('salas').child($sala).child('donos').child($jogador).val() === auth.uid) || (root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid))",
+            ".validate": "newData.hasChildren(['v', 'm'])",
+            "v": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999"
+            },
+            "m": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999"
+            },
+            "c": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+            },
+            "e": {
+              "$k": {
+                ".validate": "$k.matches(/^[a-z]{2,12}$/) && newData.isNumber()"
+              }
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "teste": {
+          ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+          ".validate": "newData.hasChildren(['id', 'campo', 'nome', 'dif', 'para', 'hora'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "campo": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "dif": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+          },
+          "pra": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 160"
+          },
+          "para": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "perde": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 12"
+          },
+          "ganha": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+          },
+          "hora": {
+            ".validate": "newData.val() === now"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
+        "cena": {
+          ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+          ".validate": "newData.hasChildren(['titulo', 'arte', 'hora'])",
+          "titulo": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+          },
+          "texto": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1600"
+          },
+          "arte": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+          },
+          "hora": {
+            ".validate": "newData.val() === now"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
+        "loja": {
+          ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+          },
+          "aberta": {
+            ".validate": "newData.isBoolean()"
+          },
+          "itens": {
+            "$i": {
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "descricao": {
+                ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400"
+              },
+              "tipo": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,16}$/)"
+              },
+              "raridade": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+              },
+              "icone": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+              },
+              "efeito": {
+                ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+              },
+              "preco": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999"
+              },
+              "base": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+              },
+              "qtd": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "$outro": {
+            ".validate": false
           }
         },
         "campos": {
@@ -150,7 +383,7 @@
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
             },
             "tipo": {
-              ".validate": "newData.isString() && newData.val().matches(/^(numero|texto|vida)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(numero|texto|vida|barra|atributo|classe)$/)"
             },
             "ordem": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
@@ -197,6 +430,18 @@
           "vez": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
           },
+          "fase": {
+            ".validate": "newData.isString() && newData.val().matches(/^(iniciativa|luta)$/)"
+          },
+          "rodada": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999"
+          },
+          "golpe": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+          },
           "fila": {
             "$i": {
               "quem": {
@@ -207,6 +452,21 @@
               },
               "valor": {
                 ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 60"
+              },
+              "tipo": {
+                ".validate": "newData.isString() && newData.val().matches(/^(j|m)$/)"
+              },
+              "arte": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+              },
+              "estado": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+              },
+              "espera": {
+                ".validate": "newData.isBoolean()"
+              },
+              "cor": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
               },
               "$outro": {
                 ".validate": false
@@ -238,14 +498,71 @@
             ".validate": "newData.isString() && newData.val().matches(/^(livre|mestre|vez)$/)"
           },
           "vez": {
+            ".write": "auth != null && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (newData.exists() && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('voz/vez').val()).val() === auth.uid))",
+            ".validate": "newData.isString() && root.child('salas').child($sala).child('jogadores').child(newData.val()).exists()"
+          },
+          "desde": {
+            ".write": "auth != null && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('voz/vez').val()).val() === auth.uid))",
+            ".validate": "newData.val() === now"
+          },
+          "tempo": {
             ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
-            ".validate": "newData.isString() && newData.val().length <= 40"
+            ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 600"
           },
           "mudos": {
+            ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
             "$jogador": {
-              ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
               ".validate": "newData.val() === true"
             }
+          },
+          "ligados": {
+            "$jogador": {
+              ".write": "auth != null && ((!root.child('salas').child($sala).child('banidos').child(auth.uid).exists() && root.child('salas').child($sala).child('donos').child($jogador).val() === auth.uid) || (!newData.exists() && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid))",
+              "s": {
+                ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 16"
+              },
+              "mic": {
+                ".validate": "newData.isBoolean()"
+              },
+              "hora": {
+                ".validate": "newData.val() === now"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "votacao": {
+            ".write": "auth != null && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (!root.child('salas').child($sala).child('banidos').child(auth.uid).exists() && newData.exists() && ((!data.exists()) || (data.child('fim').val() < now)) && root.child('salas').child($sala).child('donos').child(newData.child('de').val()).val() === auth.uid))",
+            ".validate": "newData.hasChildren(['id', 'tipo', 'de', 'fim'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 10"
+            },
+            "tipo": {
+              ".validate": "newData.isString() && newData.val().matches(/^(mudo|mestre|vez|livre)$/)"
+            },
+            "alvo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "de": {
+              ".validate": "newData.isString() && root.child('salas').child($sala).child('donos').child(newData.val()).val() === auth.uid"
+            },
+            "fim": {
+              ".validate": "newData.isNumber() && newData.val() > now && newData.val() < now + 40000"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          },
+          "votos": {
+            ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+            "$jogador": {
+              ".write": "auth != null && !root.child('salas').child($sala).child('banidos').child(auth.uid).exists() && root.child('salas').child($sala).child('donos').child($jogador).val() === auth.uid",
+              ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 12"
+            }
+          },
+          "$outro": {
+            ".validate": false
           }
         },
         "$outro": {
@@ -379,9 +696,51 @@
             "nota": {
               ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
             },
+            "defesa": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+            },
+            "ataque": {
+              ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 99"
+            },
+            "dano": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 16"
+            },
+            "golpes": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9"
+            },
+            "xp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999"
+            },
+            "ouro": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999"
+            },
+            "arte": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/)"
+            },
+            "jeito": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
+            },
             "$outro": {
               ".validate": false
             }
+          }
+        },
+        "aventura": {
+          ".read": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+          ".write": "auth != null && root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "cena": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+          },
+          "feito": {
+            "$k": {
+              ".validate": "newData.isBoolean()"
+            }
+          },
+          "$outro": {
+            ".validate": false
           }
         },
         "fichas": {
@@ -398,10 +757,34 @@
               "$item": {
                 ".validate": "(root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid) || (data.exists()) && newData.hasChildren(['nome'])",
                 "nome": {
-                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
                 },
                 "descricao": {
-                  ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400"
+                  ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "tipo": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,16}$/) && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "raridade": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "icone": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/) && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "efeito": {
+                  ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "preco": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "base": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,24}$/) && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() === data.val()))"
+                },
+                "qtd": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99 && ((root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid || newData.val() <= data.val()))"
+                },
+                "equipado": {
+                  ".validate": "newData.isBoolean()"
                 },
                 "hora": {
                   ".validate": "newData.isNumber()"
@@ -411,6 +794,9 @@
                 }
               }
             },
+            "kit": {
+              ".validate": "root.child('salas').child($sala).child('donos').child(root.child('salas').child($sala).child('info/mestre').val()).val() === auth.uid && newData.isBoolean()"
+            },
             "$outro": {
               ".validate": false
             }
@@ -419,9 +805,11 @@
         "sinais": {
           "$para": {
             ".read": "auth != null && root.child('salas').child($sala).child('donos').child($para).val() === auth.uid",
+            ".write": "auth != null && root.child('salas').child($sala).child('donos').child($para).val() === auth.uid && !newData.exists()",
             "$de": {
               ".write": "auth != null && !root.child('salas').child($sala).child('banidos').child(auth.uid).exists() && ((root.child('salas').child($sala).child('donos').child($de).val() === auth.uid) || (!newData.exists() && root.child('salas').child($sala).child('donos').child($para).val() === auth.uid))",
               "$i": {
+                ".write": "auth != null && root.child('salas').child($sala).child('donos').child($para).val() === auth.uid && !newData.exists()",
                 ".validate": "newData.hasChildren(['t', 'd']) ",
                 "t": {
                   ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"

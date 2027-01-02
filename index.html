@@ -21,6 +21,7 @@
 <link rel="preload" href="letras/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css?v=a3be1c32">
 <link rel="stylesheet" href="jogo.css?v=a000ad2e">
+<link rel="stylesheet" href="partida.css?v=58082c38">
 </head>
 <body data-fase="espera" data-tela="inicio">
 <canvas id="tela" tabindex="0" aria-label="Taverna em 3D: uma mesa comprida, bichos sentados em volta e o mestre encapuzado na cabeceira"></canvas>
@@ -144,11 +145,11 @@
 <dialog class="folha" id="d-termos" aria-labelledby="dt1"><button type="button" class="bic fecha" aria-label="Fechar"></button><div class="rola texto">
   <h2 id="dt1">Termos e aviso do Bispo</h2>
   <h3>O jogo</h3><p>A Sala RPG é um jogo de graça entre amigos, feito pelo Juvent. Ainda está em teste: pode mudar, sair do ar ou perder uma mesa.</p>
-  <h3>O que fica guardado</h3><p>O nome que você digita, o bicho, a cadeira, o que você escreve na conversa, os dados que rola e se está com o jogo aberto. Fica no Firebase, do Google, nos Estados Unidos. Quem tem o código da mesa vê tudo isso. Mesa que ninguém abre por 30 dias é apagada.</p>
+  <h3>O que fica guardado</h3><p>O nome que você digita, o bicho, a cadeira, o que você escreve na conversa, os dados que rola, a sua ficha com os itens e se está com o jogo aberto. Fica no Firebase, do Google, nos Estados Unidos. Quem tem o código da mesa vê tudo isso, menos a ficha e a mochila, que são só suas e do mestre. Mesa que ninguém abre por 30 dias é apagada.</p>
   <h3>No seu aparelho</h3><p>O jogo guarda os códigos das suas mesas e as suas preferências, pra você voltar pro mesmo lugar.</p>
   <h3>O Bispo</h3><p>O Bispo é a inteligência artificial do Juvent. O plano é ele acompanhar as partidas em segundo plano, pra aprender como funciona uma mesa. Hoje isso está desligado: ele não lê, não ouve e não grava nada daqui. Antes de ligar, o jogo avisa e pergunta de novo, e um símbolo dele fica aceso na sala enquanto estiver gravando.</p>
   <h3>Combinados</h3><p>Não escreve senha, documento nem endereço. Enquanto o jogo está em teste o banco está aberto, e gente de fora pode conseguir ler. Respeita a galera: o mestre pode tirar alguém da mesa. Se você é menor de idade, joga com o ok de quem cuida de você.</p>
-  <h3>Quer apagar?</h3><p>Entregar a cadeira apaga seu jogador na hora. O mestre pode apagar a mesa toda, com a conversa junto.</p>
+  <h3>Quer apagar?</h3><p>Entregar a cadeira apaga seu jogador e a sua ficha na hora. O mestre pode apagar a mesa toda, com a conversa junto.</p>
   <button type="button" class="lacre" id="aceitar"><span>Aceitar</span></button>
 </div></dialog>
 
@@ -175,6 +176,7 @@
       <li>Lobo xamã: <a href="https://sketchfab.com/3d-models/e0d51289a34c4052bcb12db375ed1e14" target="_blank" rel="noopener">Tribal Wolf</a>, de stefanialilith</li>
       <li>Mestre: <a href="https://sketchfab.com/3d-models/2caff2cc0d2041f8ad0536951ea8c3b0" target="_blank" rel="noopener">Reaper</a>, de jeffeled</li>
     </ul>
+  <details id="maisCred"><summary>Itens, monstros e cenas</summary><p class="nota">Modelos do Sketchfab, licença CC BY 4.0, todos modificados: viraram ícone, carta, miniatura ou figura das cenas pintadas.</p><ul class="creditos"></ul><p class="nota">Lugares das cenas: Poly Haven (CC0).</p></details>
   <p class="nota">Texturas e objetos da sala: Poly Haven (CC0). Letras: Grenze Gotisch e Alegreya Sans (OFL).</p>
 </div></dialog>
 
@@ -186,6 +188,6 @@
 
 <div id="erro" role="alert"><h2></h2><p></p><button type="button"></button></div>
 <noscript><p style="position:absolute;inset:0;display:grid;place-content:center">A sala precisa de JavaScript ligado.</p></noscript>
-<script type="module" src="js/jogo.js?v=eba0264b"></script>
+<script type="module" src="js/jogo.js?v=af59d990"></script>
 </body>
 </html>
